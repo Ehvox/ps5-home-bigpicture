@@ -97,18 +97,19 @@ function attach() {
   } catch (e) { console.warn('[PS5 Nav]', e); }
 }
 
+// Tout en texte simple (des chaînes sont des nœuds React valides) : aucune dépendance à window.SP_REACT,
+// qui peut manquer au tout début du chargement de Decky (cause de l'échec du 18/12 14:17).
 var index = definePlugin(() => {
-  attach();
+  try { attach(); } catch (e) { console.warn('[PS5 Nav]', e); }
+  if (timer) clearInterval(timer);
   timer = setInterval(attach, 2000);
-  const R = window.SP_REACT;
   return {
     name: 'PS5 Nav',
-    title: R.createElement('div', null, 'PS5 Nav'),
-    content: R.createElement('div', { style: { padding: '8px' } },
-      'Accueil façon PS5 : Bas sur un jeu éclaire Jouer, Droite « … », Haut ou Retour revient au jeu. Entrée : Jouer lance le jeu, Installer et « … » ouvrent sa page.'),
-    icon: R.createElement('span', null, '▶'),
+    title: 'PS5 Nav',
+    content: 'Accueil façon PS5 : Bas sur un jeu éclaire Jouer, Droite « … », Haut ou Retour revient au jeu. Entrée : Jouer lance le jeu, Installer et « … » ouvrent sa page.',
+    icon: '▶',
     onDismount() {
-      clearInterval(timer);
+      clearInterval(timer); timer = null;
       if (off) { try { off(); } catch (e) {} }
       off = null; current = null;
     },

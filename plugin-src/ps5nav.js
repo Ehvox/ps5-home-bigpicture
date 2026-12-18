@@ -1,8 +1,10 @@
+// PS5 Nav : plugin Decky sans étape de build ; source lisible : plugin-src/ps5nav.js
+const definePlugin = (fn) => (...args) => fn(...args);
+
 // Navigation PS5 sur l'accueil de Big Picture : Bas sur une tuile -> boutons « Jouer/Installer » et « … ».
 // Le focus de Steam reste sur la tuile ; on éclaire les boutons du thème via des classes sur <html>.
 // Retourne une fonction qui retire tout.
-function ps5navInstall(log) {
-  const win = SteamUIStore.WindowStore.GamepadUIMainWindowInstance.BrowserWindow;
+function ps5navInstall(win, log) {
   const doc = win.document;
   const carouselCls = (DFL.classMap.find(m => m && m.BasicGameCarousel) || {}).BasicGameCarousel;
   const uninstCls = (DFL.classMap.find(m => m && m.UninstalledIcon) || {}).UninstalledIcon;
@@ -79,3 +81,39 @@ function ps5navInstall(log) {
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => { clearInterval(guard); L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0); };
 }
+
+// s'accroche à la fenêtre Big Picture (elle peut arriver après le plugin, ou être recréée)
+let current = null, off = null, timer = null;
+function attach() {
+  try {
+    const inst = window.SteamUIStore && SteamUIStore.WindowStore && SteamUIStore.WindowStore.GamepadUIMainWindowInstance;
+    const win = inst && inst.BrowserWindow;
+    if (!win || !win.document || !window.DFL || !DFL.classMap) return;
+    if (current === win.document) return;
+    if (off) { try { off(); } catch (e) {} }
+    off = ps5navInstall(win, (...a) => console.log('[PS5 Nav]', ...a));
+    current = win.document;
+    console.log('[PS5 Nav] accroché à Big Picture');
+  } catch (e) { console.warn('[PS5 Nav]', e); }
+}
+
+// Tout en texte simple (des chaînes sont des nœuds React valides) : aucune dépendance à window.SP_REACT,
+// qui peut manquer au tout début du chargement de Decky (cause de l'échec du 18/12 14:17).
+var index = definePlugin(() => {
+  try { attach(); } catch (e) { console.warn('[PS5 Nav]', e); }
+  if (timer) clearInterval(timer);
+  timer = setInterval(attach, 2000);
+  return {
+    name: 'PS5 Nav',
+    title: 'PS5 Nav',
+    content: 'Accueil façon PS5 : Bas sur un jeu éclaire Jouer, Droite « … », Haut ou Retour revient au jeu. Entrée : Jouer lance le jeu, Installer et « … » ouvrent sa page.',
+    icon: '▶',
+    onDismount() {
+      clearInterval(timer); timer = null;
+      if (off) { try { off(); } catch (e) {} }
+      off = null; current = null;
+    },
+  };
+});
+
+export { index as default };
