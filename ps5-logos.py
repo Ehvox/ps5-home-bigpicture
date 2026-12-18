@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Génère src/logos.css du thème « PS5 Home » : logo + accroche de chaque jeu en bas à gauche de l'accueil.
+logos.css (défaut) s'appuie sur l'attribut html[data-ps5-app] posé par le plugin PS5 Nav (rapide) ;
+logos-has.css est la variante sans plugin, en :has() (lente : ~+100 ms par déplacement, mesuré le 18/12/2026).
 
 Sources, dans l'ordre de priorité :
   1. overrides.json (à la main : GTA VI…) : {"<appid>": {"logo": url, "text": "..."}}
@@ -17,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CEF = os.path.join(HERE, 'tools', 'cef-eval.py')
 GRID = glob.glob(os.path.expanduser('~/.local/share/Steam/userdata/*/config/grid'))
 OUT = os.path.join(HERE, 'src', 'logos.css')
+OUT_HAS = os.path.join(HERE, 'src', 'logos-has.css')
 DATA = os.path.join(HERE, 'logos-data.json')
 SEL = ('.{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > '
        'div:is(.gpfocuswithin, :focus-within)')
@@ -68,7 +71,7 @@ def main():
     op = os.path.join(HERE, 'overrides.json')
     if os.path.exists(op):
         over = json.load(open(op))
-    rules, report = [], []
+    rules, rules_has, report = [], [], []
     for a in sorted(apps, key=lambda x: x['name'].lower()):
         aid = str(a['appid'])
         o = over.get(aid, {})
@@ -87,15 +90,18 @@ def main():
             continue
         has = (f'.{{{{BasicHome}}}}:has({SEL} img:is([src*="/assets/{aid}/"], '
                f'[src*="customimages/{aid}."], [src*="customimages/{aid}p."]))')
-        rules.append(f'/* {css_text(a["name"])} */')
-        if logo:
-            rules.append(f'{has}::after {{ background-image: url("{logo}"); opacity: 1; }}')
-        if text:
-            rules.append(f'{has}::before {{ content: "{text}"; }}')
+        fast = f'html[data-ps5-app="{aid}"] .{{{{BasicHome}}}}'
+        for out, sel in ((rules, fast), (rules_has, has)):
+            out.append(f'/* {css_text(a["name"])} */')
+            if logo:
+                out.append(f'{sel}::after {{ background-image: url("{logo}"); opacity: 1; }}')
+            if text:
+                out.append(f'{sel}::before {{ content: "{text}"; }}')
     head = (f'/* GÉNÉRÉ par ps5-logos.py le {time.strftime("%Y-%m-%d %H:%M")} : ne pas modifier à la main '
             f'(modifier overrides.json puis relancer). {sum(1 for r in report if r["logo"])} logos, '
             f'{sum(1 for r in report if r["text"])} accroches. */\n')
     open(OUT, 'w').write(head + '\n'.join(rules) + '\n')
+    open(OUT_HAS, 'w').write(head + '\n'.join(rules_has) + '\n')
     json.dump(report, open(DATA, 'w'), ensure_ascii=False, indent=1)
     for r in report:
         print(f"{'LOGO' if r['logo'] else '----'} {r['source'] or '':10} {'TXT' if r['text'] else '---'}  {r['name']}")

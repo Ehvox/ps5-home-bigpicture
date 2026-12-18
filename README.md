@@ -19,6 +19,11 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   puis réinstaller le plugin ; volumes égalisés automatiquement (ffmpeg). Aucun pack n'est fourni dans ce dépôt.
 - **Plugin « PS5 Nav »** : rend « Jouer » et « … » réellement utilisables à la manette
   (Bas sur un jeu = Jouer, Droite = « … », A = lancer / ouvrir la page, Haut ou B = revenir à la rangée).
+- **Réactivité** : le thème n'utilise plus de sélecteurs `:has()` (leur seule présence ralentissait chaque déplacement
+  d'environ 100 ms dans Big Picture). Le plugin PS5 Nav pose à la place des attributs (`data-ps5-app`, `data-ps5-idx`…)
+  lus par `src/focus-fast.css` et `src/logos.css`. Option CSS Loader « Moteur de l'accueil » : Rapide (plugin PS5 Nav, défaut)
+  / Sans plugin (lent, ancienne version en `:has()` : `focus-has.css`, `logos-has.css`). `focus-fast.css` est généré
+  par `ps5-focus-css.py` depuis `focus-has.css`. Sons : WAV sans silence de tête, décodage mis en cache par le plugin.
 
 Aucune image, police ni son de Sony : seulement la mise en page (police libre Noto Sans).
 

@@ -135,68 +135,7 @@
   width: var(--ps5-tile-sel) !important;
   height: var(--ps5-tile-sel) !important;
 }
-/* la tuile sélectionnée reste en 2e position (la précédente visible à gauche, comme sur PS5), jusqu'à 60 jeux */
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(2):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(0 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(3):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-1 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(4):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-2 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(5):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-3 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(6):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-4 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(7):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-5 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(8):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-6 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(9):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-7 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(10):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-8 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(11):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-9 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(12):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-10 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(13):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-11 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(14):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-12 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(15):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-13 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(16):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-14 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(17):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-15 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(18):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-16 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(19):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-17 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(20):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-18 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(21):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-19 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(22):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-20 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(23):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-21 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(24):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-22 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(25):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-23 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(26):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-24 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(27):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-25 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(28):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-26 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(29):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-27 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(30):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-28 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(31):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-29 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(32):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-30 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(33):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-31 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(34):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-32 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(35):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-33 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(36):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-34 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(37):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-35 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(38):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-36 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(39):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-37 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(40):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-38 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(41):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-39 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(42):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-40 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(43):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-41 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(44):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-42 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(45):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-43 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(46):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-44 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(47):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-45 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(48):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-46 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(49):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-47 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(50):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-48 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(51):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-49 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(52):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-50 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(53):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-51 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(54):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-52 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(55):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-53 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(56):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-54 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(57):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-55 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(58):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-56 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(59):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-57 * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer:has(> div:nth-child(60):is(.gpfocuswithin, :focus-within)) { transform: translateX(calc(-58 * (var(--ps5-tile) + var(--ps5-gap)))); }
-/* tuiles passées au-delà de la précédente : hors de la vue */
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:has(~ div ~ div:is(.gpfocuswithin, :focus-within)) { opacity: 0; }
+/* la tuile sélectionnée reste en 2e position, tuiles passées masquées : focus-fast.css (plugin) ou focus-has.css */
 
 .{{BasicHome}} .{{BasicGameCarouselItem}},
 .{{BasicHome}} .{{BasicGameCarouselItemMediaContainer}},
@@ -347,45 +286,18 @@
 .{{BasicHome}} .{{BasicGameCarousel}} img[src*="customimages/3630216619p."] { object-view-box: inset(98px 48px 298px 48px); }
 .{{BasicHome}} .{{BasicGameCarousel}} img[src*="customimages/3721296903."] { object-view-box: inset(65px 310px 65px 310px); object-position: center !important; }
 .{{BasicHome}} .{{BasicGameCarousel}} img[src*="customimages/3630216619."] { object-view-box: inset(28px 577px 114px 55px); object-position: center !important; }
-.{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}}:has(img[src*="customimages/3630216619"])::after {
-  content: "STEAM LINK";
-  display: block !important;
-  position: absolute !important;
-  inset: auto auto 7% 50% !important;
-  width: auto !important;
-  height: auto !important;
-  opacity: 1 !important;
-  transform: translateX(-50%) !important;
-  z-index: 2 !important;
-  padding: 3px 7px 3px 9px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #e8489e, #8a5cf0 55%, #2cc7e8) !important;
-  mix-blend-mode: normal !important;   /* Steam met « overlay » sur ce pseudo-élément */
-  box-shadow: 0 0 8px rgba(232,72,158,.55), 0 1px 4px rgba(0,0,0,.5);
-  font: 800 8px/1 var(--ps5-font);
-  letter-spacing: 2px;
-  color: #fff;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{LibraryItemBox}}:has(img[src*="customimages/3630216619"])::after {
-  font-size: 11px;
-  letter-spacing: 3px;
-  padding: 5px 10px 5px 13px;
-}
 
 /* ---------- onglets du bas : discrets, sans bandeau ---------- */
 .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{GamepadTabbedPage}} { background: transparent !important; }
 .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{TabHeaderRowWrapper}} { background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.55)) !important; }
 
 /* mode compact de Steam (après être descendu dans les onglets) : pas de titre « Jeux récents » */
-.{{BasicHome}} .{{#DaA-L7ruhkI-}} h2:has(+ div .{{BasicGameCarousel}}) { display: none !important; }
+.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#_4Lb5ZR7PF1g-}} > h2 { display: none !important; }
 
 /* ---------- onglet Nouveautés de l'accueil : sans bannière de soldes, actualités, « récemment terminé » ni offres spéciales ---------- */
 .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#z6FCTQJDaHI-}},
 .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{BasicHomeUpdates}},
 .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{RecentlyCompleted@RecentlyCompletedCarousel}},
-.{{BasicHome}} .{{#DaA-L7ruhkI-}} div:has(> .{{#Vrm7GmprRkc-}}),
 .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#mhXDx2VupYY-}} { display: none !important; }
 
 /* ---------- barre du haut : pas de bandeau opaque, juste un dégradé ---------- */
@@ -393,16 +305,6 @@
   background: linear-gradient(180deg, rgba(0,0,0,.75) 0%, rgba(0,0,0,0) 100%) !important;
   height: 90px !important;
   backdrop-filter: none !important;
-}
-
-/* GTA VI via Steam Link : même illustration nette que le jeu principal (la sienne est floue avec un badge) */
-.{{BasicHome}}:has(.{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) img[src*="customimages/3630216619"]) .{{#UEe4OXX8XVo-}} img {
-  content: url("https://steamloopback.host/customimages/3721296903_hero.png");
-}
-
-/* ---------- jeu non installé : « Installer » au lieu de « Jouer » (Steam met une icône UninstalledIcon dans la tuile) ---------- */
-.{{BasicHome}}:has(.{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{UninstalledIcon}}) .{{BasicGameCarousel}}::before {
-  content: "Installer";
 }
 
 /* transitions des boutons Jouer / « … » (éclairés par le plugin Decky « PS5 Nav ») */

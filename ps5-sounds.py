@@ -149,13 +149,19 @@ if ARGS.pack:
                              capture_output=True, text=True).stderr
         mean = float(re.search(r"mean_volume: (-?[0-9.]+) dB", det).group(1))
         gain = TARGET_MEAN_DB - mean + 20 * math.log10(max(VOL, 1e-3) / 0.85)
-        with tempfile.NamedTemporaryFile(suffix=".mp3") as t:
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-af", f"volume={gain:.1f}dB,alimiter=limit=0.9",
-                            "-c:a", "libmp3lame", "-q:a", "3", t.name], check=True)
+        # WAV mono 16 bits (décodage quasi instantané, pas de délai d'encodeur MP3) ; silence de tête et de fin coupé
+        af = (f"silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.003,"
+              f"areverse,silenceremove=start_periods=1:start_threshold=-60dB:start_silence=0.05,areverse,"
+              f"volume={gain:.1f}dB,alimiter=limit=0.9")
+        with tempfile.NamedTemporaryFile(suffix=".wav") as t:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-af", af, "-ac", "1", "-ar", "44100",
+                            "-c:a", "pcm_s16le", t.name], check=True)
             b = open(t.name, "rb").read()
-        print(f"pack : {base:20s} moyenne {mean:6.1f} dB -> gain {gain:+5.1f} dB -> {', '.join(names)}")
-        for n in names:
-            data[n] = ("audio/mpeg", base64.b64encode(b).decode())
+        print(f"pack : {base:20s} moyenne {mean:6.1f} dB -> gain {gain:+5.1f} dB, {len(b) // 1024} Kio -> {', '.join(names)}")
+        # le 1er nom porte les données, les autres sont des alias (évite de dupliquer le base64)
+        data[names[0]] = ("audio/wav", base64.b64encode(b).decode())
+        for n in names[1:]:
+            data[n] = ("alias", names[0])
 
 block = f"// <sons> GÉNÉRÉ par ps5-sounds.py ({src}) : ne pas modifier à la main\nconst PS5_SOUNDS = {{\n" + \
         "".join(f'  "{k}": ["{m}", "{v}"],\n' for k, (m, v) in data.items()) + "};\n// </sons>"
@@ -166,4 +172,4 @@ if "// <sons>" in js:
 else:
     js = js.replace("const definePlugin", block + "\n\nconst definePlugin", 1)
 open(idx, "w").write(js)
-print(f"{len(data)} sons intégrés à {idx} ({src} ; {sum(len(v) for m, v in data.values()) // 1024} Kio base64)")
+print(f"{len(data)} sons intégrés à {idx} ({src} ; {sum(len(v) for m, v in data.values() if m != 'alias') // 1024} Kio base64)")

@@ -1,0 +1,61 @@
+/* Variante RAPIDE (défaut) : le plugin PS5 Nav pose des attributs, plus aucun :has() (mesuré le 18/12/2026 :
+   recalcul de style ~40 ms -> ~2 ms par déplacement). Attributs posés par le plugin :
+     html[data-ps5-app]      identifiant (appid ou image perso) du jeu sélectionné dans le carrousel
+     html[data-ps5-uninst]   le jeu sélectionné n'est pas installé
+     carrousel[data-ps5-idx] rang (1, 2, …) de la tuile sélectionnée, et sa variable --ps5-shift (décalage en tuiles)
+     tuile[data-ps5-past]    tuile passée au-delà de la précédente (masquée) ; tuile/TopCapsule[data-ps5-app]
+     [data-ps5-hide]         parent du bloc des offres spéciales (onglet Nouveautés)
+   GÉNÉRÉ par ps5-focus-css.py depuis focus-has.css : ne pas modifier à la main. */
+
+/* la tuile sélectionnée reste en 2e position (la précédente visible à gauche, comme sur PS5) ; tuiles passées masquées */
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer[data-ps5-idx] { transform: translateX(calc(-1 * var(--ps5-shift, 0) * (var(--ps5-tile) + var(--ps5-gap)))); }
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div[data-ps5-past] { opacity: 0; }
+
+/* GTA VI : badge « STEAM LINK » sur la version streaming */
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div[data-ps5-app~="3630216619"] .{{LibraryItemBox}}::after {
+  content: "STEAM LINK";
+  display: block !important;
+  position: absolute !important;
+  inset: auto auto 7% 50% !important;
+  width: auto !important;
+  height: auto !important;
+  opacity: 1 !important;
+  transform: translateX(-50%) !important;
+  z-index: 2 !important;
+  padding: 3px 7px 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e8489e, #8a5cf0 55%, #2cc7e8) !important;
+  mix-blend-mode: normal !important;   /* Steam met « overlay » sur ce pseudo-élément */
+  box-shadow: 0 0 8px rgba(232,72,158,.55), 0 1px 4px rgba(0,0,0,.5);
+  font: 800 8px/1 var(--ps5-font);
+  letter-spacing: 2px;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div[data-ps5-app~="3630216619"]:is(.gpfocuswithin, :focus-within) .{{LibraryItemBox}}::after {
+  font-size: 11px;
+  letter-spacing: 3px;
+  padding: 5px 10px 5px 13px;
+}
+
+/* GTA VI via Steam Link : même illustration nette que le jeu principal */
+html[data-ps5-app="3630216619"] .{{BasicHome}} .{{#UEe4OXX8XVo-}} img {
+  content: url("https://steamloopback.host/customimages/3721296903_hero.png");
+}
+
+/* jeu non installé : « Installer » au lieu de « Jouer » */
+html[data-ps5-uninst] .{{BasicHome}} .{{BasicGameCarousel}}::before { content: "Installer"; }
+
+/* onglet Nouveautés : bloc des offres spéciales */
+.{{BasicHome}} .{{#DaA-L7ruhkI-}} [data-ps5-hide] { display: none !important; }
+
+/* page du jeu : logo GTA VI à la place du titre texte */
+.{{TopCapsule}}:is([data-ps5-app~="3721296903"], [data-ps5-app~="3630216619"]) .{{SVGTitle@TopCapsule}} {
+  max-width: none !important;
+  width: 300px !important;
+  height: 228px !important;
+  background: url("https://steamloopback.host/customimages/3721296903_logo.png") no-repeat left bottom / contain !important;
+  filter: drop-shadow(0 4px 14px rgba(0,0,0,.45));
+}
+.{{TopCapsule}}:is([data-ps5-app~="3721296903"], [data-ps5-app~="3630216619"]) .{{SVGTitle@TopCapsule}} * { visibility: hidden !important; }

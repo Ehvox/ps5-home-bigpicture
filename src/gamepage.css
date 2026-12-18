@@ -121,16 +121,7 @@
 }
 
 /* ---------- GTA VI (prioritaire) : logo officiel à la place du titre texte ; illustration nette pour Steam Link ---------- */
-.{{TopCapsule}}:has(img[src*="customimages/3721296903"]) .{{SVGTitle@TopCapsule}},
-.{{TopCapsule}}:has(img[src*="customimages/3630216619"]) .{{SVGTitle@TopCapsule}} {
-  max-width: none !important;
-  width: 300px !important;
-  height: 228px !important;
-  background: url("https://steamloopback.host/customimages/3721296903_logo.png") no-repeat left bottom / contain !important;
-  filter: drop-shadow(0 4px 14px rgba(0,0,0,.45));
-}
-.{{TopCapsule}}:has(img[src*="customimages/3721296903"]) .{{SVGTitle@TopCapsule}} *,
-.{{TopCapsule}}:has(img[src*="customimages/3630216619"]) .{{SVGTitle@TopCapsule}} * { visibility: hidden !important; }
+/* logo GTA VI à la place du titre : focus-fast.css (plugin) ou focus-has.css */
 .{{TopCapsule}} .{{HeaderBackgroundImage@TopCapsule}} img[src*="customimages/3630216619_hero"] {
   content: url("https://steamloopback.host/customimages/3721296903_hero.png");
 }
@@ -140,7 +131,7 @@
    Illustration fixe derrière tout le contenu, assombrie/floutée quand on descend,
    cartes translucides arrondies, onglets texte, boutons pilule.
    ===================================================================== */
-.{{#xOfwJtO8ewM-}}:has(.{{#FxbXgQP6ze4-}}) {
+.{{#xOfwJtO8ewM-}}.{{#shMQ9aPAAXY-}} {
   background: #07090e !important;
   scroll-timeline: --ps5page y;
 }
@@ -152,8 +143,8 @@
 }
 /* Steam met transform-style: preserve-3d sur ces ancêtres : ça « piège » position: fixed */
 .{{TopCapsule}},
-*:has(> .{{TopCapsule}}),
-*:has(> * > .{{TopCapsule}}) { transform-style: flat !important; }
+.{{#tBc3IiNaaho-}},
+.{{#shMQ9aPAAXY-}} .{{#aqfOaplliDM-}} { transform-style: flat !important; }
 /* reflet inversé sous l'illustration : inutile avec un fond fixe */
 .{{TopCapsule}} .{{HeaderBackgroundImage@TopCapsule}} img.{{#ArI6ZTmOyrU-}} { display: none !important; }
 .{{TopCapsule}} .{{HeaderBackgroundImage@TopCapsule}} img {

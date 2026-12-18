@@ -1,4 +1,4 @@
-// PS5 Nav : plugin Decky sans étape de build ; source lisible : plugin-src/ps5nav.js
+// PS5 Nav : plugin Decky local (pas de build), voir ~/bc250-tools/ps5theme/plugin-src/ps5nav.js
 // <sons> GÉNÉRÉ par ps5-sounds.py (sons originaux) : ne pas modifier à la main
 const PS5_SOUNDS = {
   "deck_ui_navigation": ["audio/wav", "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3wCRAEIA///B/33/Nf/5/uf+Df9n/9v/TACoAOYABAH9ANIAiQA0AOT/n/9m/zH/Bv/4/hz/dv/0/28AygD1APcA3gCzAHgALQDZ/4n/Sf8f/wv/E/8+/5L/BQCAAN0ABQH4AMoAkQBYABsA1P+E/zr/C/8E/yT/Zf++/yMAigDcAAQB+ADDAHsANwD8/8L/gP87/wj///4q/4D/6f9NAKAA2QDzAOgAugBzACUA3/+k/2//PP8V/wz/Nf+P/wMAcQC9AOEA4gDLAKIAaAAfANL/jP9V/zH/H/8n/1L/pf8TAIMA0gDuAN4AswCBAE4AEwDO/4P/Q/8f/x3/PP93/8r/KgCKANMA8QDfAKoAaQAuAPr/wv+C/0L/GP8Y/0X/lf/z/00AmADNAOIA1ACkAGAAGQDd/6n/d/9G/yP/IP9O/6b/EABwALAAzgDPALoAkgBYABIAzf+Q/2H/Qf8w/zj/ZP+3/yAAgwDFANkAxwChAHUARAALAMj/hP9O/zL/M/9Q/4f/1f8wAIoAyQDeAMYAlABbACcA9//B/4T/Sv8p/y//Xf+n//z/TACSAMIA0gDAAI4ATgAQANz/rv9+/0//MP80/2X/uv8ZAG0ApAC+AL8AqwCCAEkABwDJ/5X/bf9P/z//SP92/8j/KgCCALgAxACyAJEAaQA7AAIAxP+H/1r/RP9G/2L/lf/g/zcAiQC+AMoAsACBAE8AIQD1/8D/hf9T/zr/Rf9y/7X/AQBMAIwAtwDDAKwAewBAAAoA3f+y/4P/V/8+/0j/e//L/yAAaQCZALAAsACcAHIAOwD//8j/m/93/1v/TP9Y/4j/2P8yAH8AqgCyAKEAgwBeADEA+//A/4v/Zv9U/1f/cf+i/+r/PACGALIAtwCbAHEARQAdAPL/vv+I/1z/S/9Z/4T/wf8GAEwAhwCtALMAmQBpADQABQDe/7X/iP9f/0z/W/+O/9n/JABkAI4AowCjAI0AYwAuAPj/yf+i/4H/Zf9Y/2f/mf/m/zgAegCcAKEAkgB3AFQAKAD0/77/kf9x/2P/Zv9+/67/9P9BAIMApgClAIkAYwA9ABgA7v+8/4v/Zv9b/2z/lP/L/wsATACDAKMApACHAFoAKwACAN7/t/+M/2f/Wv9t/6D/5P8nAF8AhQCYAJcAfwBVACMA8//K/6j/iP9u/2T/dv+p//L/PABzAI8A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9v8AAAwAFwAcABwAFwAPAAgAAQD7//T/7P/m/+T/5//w//v/BQAPABcAGwAaABYADgAGAP//+P/y/+z/5//l/+j/8f/+/wkAEwAYABkAFwATAA0ABQD9//X/7//q/+j/5//r//T/AAAMABUAGgAZABUAEAAKAAMA/f/0/+3/6P/n/+n/7//4/wEADQAWABoAGQAUAA0ABgABAPv/9P/t/+f/5v/q//L//P8FAA8AFQAZABgAEwAMAAQA/v/4//P/7f/o/+f/6//0/wAACgASABYAFwAVABEACwADAPz/9v/w/+z/6f/p/+3/9v8AAAwAFAAXABYAEwAOAAkAAgD8//T/7v/q/+n/7P/x//n/AgANABUAGAAXABEACwAGAAAA+//0/+3/6f/p/+3/9P/9/wYADgAUABcAFgARAAoAAwD+//n/8//u/+r/6f/t//b/AAAJABAAFAAVABQAEAAJAAIA/P/2//H/7f/r/+v/7//4/wIADAATABUAFAARAA0ACAABAPv/9P/v/+z/7P/u//P/+v8DAA0AFAAWABQADwAKAAUAAAD7//T/7v/r/+v/7//2//7/BgANABMAFQATAA4ACAACAP7/+v/1//D/7f/t//L/+f8BAAgADQAQABEADwAMAAYAAQD8//j/9f/y//D/8f/0//v/AgAJAA0ADwAOAAsACAAFAAAA/P/4//X/8//z//T/+P/9/wMACQANAA0ADAAJAAUAAgAAAP3/+f/2//T/9f/3//v/AAADAAgACgALAAoABwAEAAEA///9//r/9//2//f/+f/9/wAABAAHAAgACAAHAAUAAgAAAP7//P/7//n/+P/5//v//v8BAAQABgAGAAYABQADAAIAAAD+//3/+//7//v/+//9////AQAEAAUABQAEAAMAAgABAAAA///9//z//P/9//3///8AAAEAAgADAAMAAwACAAEAAAAAAP/////+//7//v///wAAAAABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="],
@@ -107,39 +107,110 @@ function ps5navInstall(win, log) {
       if (node) { try { node.BTakeFocus(); log && log('focus rendu au jeu'); } catch (err) {} }
     }
   }, 200);
+  // ---- marqueurs pour le thème (remplacent ses sélecteurs :has(), qui ralentissaient chaque déplacement de ~100 ms) ----
+  // html[data-ps5-app]=jeu sélectionné, html[data-ps5-uninst], carrousel[data-ps5-idx]=rang de la tuile sélectionnée,
+  // tuile/TopCapsule[data-ps5-app]=jeu(x) de leurs images, [data-ps5-hide]=parent du bloc des offres (onglet Nouveautés).
+  const topCls = (DFL.classMap.find(m => m && m.TopCapsule) || {}).TopCapsule;
+  const OFFERS = 'Vrm7GmprRkc-';
+  const ids = el => {
+    const r = [];
+    for (const img of el.getElementsByTagName('img')) {
+      const m = /\/assets\/(\d+)\/|customimages\/(\d+)/.exec(img.getAttribute('src') || '');
+      if (m && !r.includes(m[1] || m[2])) r.push(m[1] || m[2]);
+    }
+    return r.join(' ');
+  };
+  const put = (el, k, v) => {
+    if (!v) { if (el.hasAttribute(k)) el.removeAttribute(k); }
+    else if (el.getAttribute(k) !== v) el.setAttribute(k, v);
+  };
+  const tags = () => {
+    let app = '', uninst = '';
+    if (carouselCls) for (const g of doc.querySelectorAll('.' + carouselCls + ' > .ReactVirtualized__Grid__innerScrollContainer')) {
+      let idx = '';
+      const kids = g.children;
+      for (let i = 0; i < kids.length; i++) {
+        const t = kids[i], id = ids(t);
+        put(t, 'data-ps5-app', id);
+        if (!idx && (t.classList.contains('gpfocuswithin') || t.matches(':focus-within'))) {
+          idx = String(i + 1); app = id.split(' ')[0];
+          uninst = uninstCls && t.getElementsByClassName(uninstCls).length ? '1' : '';
+        }
+      }
+      put(g, 'data-ps5-idx', idx);
+      // la tuile sélectionnée reste en 2e position : décalage du carrousel et tuiles passées masquées
+      const n = idx ? +idx : 0, shift = n > 2 ? String(n - 2) : '0';
+      if (g.style.getPropertyValue('--ps5-shift') !== shift) g.style.setProperty('--ps5-shift', shift);
+      for (let i = 0; i < kids.length; i++) put(kids[i], 'data-ps5-past', n && i < n - 2 ? '1' : '');
+    }
+    put(doc.documentElement, 'data-ps5-app', app);
+    put(doc.documentElement, 'data-ps5-uninst', uninst);
+    if (topCls) for (const c of doc.getElementsByClassName(topCls)) put(c, 'data-ps5-app', ids(c));
+    for (const o of doc.getElementsByClassName(OFFERS)) if (o.parentElement) put(o.parentElement, 'data-ps5-hide', '1');
+  };
+  // rappel synchrone (microtâche) : les attributs changent dans la même image que le focus de Steam
+  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} });
+  mo.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'src'] });
+  const onFocusTag = () => { try { tags(); } catch (e) {} win.setTimeout(() => { try { tags(); } catch (e) {} }, 0); };
+  try { tags(); } catch (e) {}
   const touch = () => { lastInput = Date.now(); if (doc.documentElement.classList.contains('ps5-idle')) doc.documentElement.classList.remove('ps5-idle'); };
   const L = [['vgp_onbuttondown', touch], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
-             ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_oncancel', onCancel], ['focusin', onFocus]];
+             ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_oncancel', onCancel], ['focusin', onFocus],
+             ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
-  return () => { clearInterval(guard); L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0); };
+  return () => {
+    clearInterval(guard); mo.disconnect(); L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    try {
+      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-past'])
+        for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
+    } catch (e) {}
+  };
 }
 
 
 // Sons : Steam recharge chaque son d'interface par XHR (/sounds/<nom>.wav) à chaque lecture ;
 // on redirige ces adresses vers les sons du plugin (PS5_SOUNDS, originaux). Rien n'est modifié dans Steam.
 let sndUrls = null, xhrOpen0 = null;
+// Steam télécharge (XHR) puis décode chaque son à CHAQUE lecture : on sert nos sons (blob:) et on garde
+// le résultat du décodage en cache (AudioBuffer réutilisable) -> le son part sans attendre le décodage.
+let decode0 = null, tagged = null, decoded = null;
 function soundsOn() {
   if (xhrOpen0 || typeof PS5_SOUNDS === 'undefined') return;
-  sndUrls = {};
+  sndUrls = {}; tagged = new WeakMap(); decoded = {};
   for (const [k, v] of Object.entries(PS5_SOUNDS)) {
     const [mime, b64] = Array.isArray(v) ? v : ['audio/wav', v];
+    if (mime === 'alias') continue;
     const bin = atob(b64); const u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     sndUrls[k] = URL.createObjectURL(new Blob([u8], { type: mime }));
   }
+  for (const [k, v] of Object.entries(PS5_SOUNDS)) if (Array.isArray(v) && v[0] === 'alias') sndUrls[k] = sndUrls[v[1]];
   const P = XMLHttpRequest.prototype; xhrOpen0 = P.open;
   P.open = function (method, url, ...rest) {
     try {
       const m = /\/sounds\/([A-Za-z0-9_]+)\.wav(?:$|\?)/.exec(String(url));
-      if (m && sndUrls[m[1]]) url = sndUrls[m[1]];
+      if (m && sndUrls[m[1]]) {
+        url = sndUrls[m[1]]; const key = url;
+        this.addEventListener('load', () => { try { if (this.response instanceof ArrayBuffer) tagged.set(this.response, key); } catch (e) {} }, { once: true, capture: true });
+      }
     } catch (e) {}
     return xhrOpen0.call(this, method, url, ...rest);
+  };
+  const AC = window.BaseAudioContext || window.AudioContext;
+  decode0 = AC.prototype.decodeAudioData;
+  AC.prototype.decodeAudioData = function (buf, ok, ko) {
+    const key = buf && tagged && tagged.get(buf);
+    if (key && decoded[key]) { const ab = decoded[key]; if (ok) try { ok(ab); } catch (e) {} return Promise.resolve(ab); }
+    const p = decode0.call(this, buf, ok, ko);
+    if (key && p && p.then) p.then(ab => { if (decoded) decoded[key] = ab; }, () => {});
+    return p;
   };
 }
 function soundsOff() {
   if (!xhrOpen0) return;
   XMLHttpRequest.prototype.open = xhrOpen0; xhrOpen0 = null;
-  Object.values(sndUrls || {}).forEach(u => URL.revokeObjectURL(u)); sndUrls = null;
+  if (decode0) { (window.BaseAudioContext || window.AudioContext).prototype.decodeAudioData = decode0; decode0 = null; }
+  Object.values(sndUrls || {}).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); sndUrls = null; tagged = null; decoded = null;
 }
 
 // s'accroche à la fenêtre Big Picture (elle peut arriver après le plugin, ou être recréée)
@@ -175,7 +246,7 @@ var index = definePlugin(() => {
   return {
     name: 'PS5 Nav',
     title: 'PS5 Nav',
-    content: 'Accueil façon PS5 : Bas sur un jeu éclaire Jouer, Droite « … », Haut ou Retour revient au jeu. Entrée : Jouer lance le jeu, Installer et « … » ouvrent sa page. Sons d\'interface remplacés (sons façon PS5 intégrés par ps5-sounds.py).',
+    content: 'Accueil façon PS5 : Bas sur un jeu éclaire Jouer, Droite « … », Haut ou Retour revient au jeu. Entrée : Jouer lance le jeu, Installer et « … » ouvrent sa page. Sons d\'interface remplacés (sons façon PS5 intégrés par ps5-sounds.py). Pose aussi les repères du thème PS5 Home (moteur « Rapide »).',
     icon: '▶',
     onDismount() {
       clearInterval(timer); timer = null;
