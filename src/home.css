@@ -90,12 +90,24 @@
   object-fit: cover !important;
   object-position: center top;
 }
-/* changement de jeu : fondu court sans zoom ni glissement (Steam : 0,3 s, nouvelle image 1,03 -> 1, ancienne -> 1,08 + 32 px).
-   La nouvelle image est insérée SOUS l'ancienne : elle s'affiche tout de suite, l'ancienne s'efface par-dessus (pas de creux sombre). */
-.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}} { transition: none !important; }
-.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}:is(.{{#KfbSv-wgypc-}}, .{{#IwCV8VAmBBE-}}):not(.{{#NXfsmc--N-U-}}) { animation: none !important; opacity: 1 !important; transform: none !important; }
-.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}.{{#NXfsmc--N-U-}}:is(.{{#KfbSv-wgypc-}}, .{{#IwCV8VAmBBE-}}) { animation: ps5herofade .16s ease-out forwards !important; transform: none !important; }
+/* changement de jeu : fondu court sans glissement (Steam : 0,3 s, nouvelle image 1,03 -> 1, ancienne -> 1,08 + 32 px, remplacé).
+   La nouvelle image est insérée SOUS l'ancienne : elle s'affiche tout de suite, l'ancienne s'efface par-dessus.
+   Façon intro GTA : le plugin PS5 Nav fait zoomer lentement l'illustration en cours (propriété « scale », 1 -> 1,1 en 20 s) ;
+   l'image sortante garde son zoom pendant son fondu (pas de « dézoom »). */
+.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}} { transition: none !important; transform-origin: 62% 30%; }
+.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}:not(.{{#NXfsmc--N-U-}}) { animation: none !important; opacity: 1 !important; transform: none !important; }
+.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}.{{#NXfsmc--N-U-}} { animation: ps5herofade .16s ease-out forwards !important; transform: none !important; }
 @keyframes ps5herofade { from { opacity: 1; } to { opacity: 0; } }
+/* diaporama (plugin PS5 Nav) : couche au-dessus de l'illustration, sous le dégradé ; fondu 1,6 s + zoom/panoramique lent */
+.ps5-slides { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; transition: opacity .16s ease-out; }
+.ps5-slides.ps5-out { opacity: 0; }
+.ps5-slides > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center;
+  animation: ps5slidein 1.6s ease-out both, ps5kbin 11s linear both; transform-origin: 30% 35%; }
+.ps5-slides > .ps5-kb1 { animation: ps5slidein 1.6s ease-out both, ps5kbpan 11s linear both; transform-origin: 50% 50%; }
+.ps5-slides > .ps5-kb2 { transform-origin: 75% 60%; }
+@keyframes ps5slidein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ps5kbin { from { transform: scale(1.02); } to { transform: scale(1.14); } }
+@keyframes ps5kbpan { from { transform: scale(1.12) translateX(3%); } to { transform: scale(1.12) translateX(-3%); } }
 .{{BasicHome}} .{{#UEe4OXX8XVo-}}::after {
   content: "";
   position: absolute;

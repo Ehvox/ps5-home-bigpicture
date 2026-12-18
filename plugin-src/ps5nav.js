@@ -152,6 +152,88 @@ function ps5navInstall(win, log) {
     if (topCls) for (const c of doc.getElementsByClassName(topCls)) put(c, 'data-ps5-cap', ids(c));
     for (const o of doc.getElementsByClassName(OFFERS)) if (o.parentElement) put(o.parentElement, 'data-ps5-hide', '1');
   };
+  // ---- fond façon intro GTA : l'illustration zoome lentement (thème), puis si on reste sur le jeu d'autres images
+  // s'enchaînent en fondu, chacune avec son zoom/panoramique lent. Images : <grille Steam>/<id>_bg1..8.jpg|png
+  // (servies par Steam sous /customimages/, pour les jeux hors Steam) sinon captures du Magasin (jeux Steam).
+  // Arrêté en jeu et après 5 min sans action (classes ps5-ingame / ps5-idle).
+  const HERO_BOX = 'UEe4OXX8XVo-', HERO_IMG = '_--wf8MurgEk-', HERO_OUT = 'NXfsmc--N-U-';
+  const SLIDE_WAIT = 6000, SLIDE_EVERY = 7000;
+  const SLIDE_ALIAS = { '3630216619': '3721296903' };   // tuile GTA VI via Steam Link -> images de GTA VI (local)
+  let sApp = null, sTimer = null, sLayer = null, sIdx = 0, sList = null, sGen = 0;
+  const listFor = id => {
+    if (!slideCache.has(id)) slideCache.set(id, (async () => {
+      const urls = [];
+      for (const i of [id, SLIDE_ALIAS[id]].filter(Boolean)) {
+        for (let n = 1; n <= 8; n++) for (const ext of ['jpg', 'png']) {
+          const u = '/customimages/' + i + '_bg' + n + '.' + ext;
+          try { const r = await win.fetch(u, { method: 'HEAD' }); if (r.ok) { urls.push(u); break; } } catch (e) {}
+        }
+        if (urls.length) break;
+      }
+      if (!urls.length && +id > 0 && +id < 2147483648 && window.DeckyBackend) {
+        try {
+          const r = await DeckyBackend.call('utilities/http_request', 'GET',
+            'https://store.steampowered.com/api/appdetails?appids=' + id + '&filters=screenshots', {});
+          const d = JSON.parse(r.body)[id];
+          ((d && d.success && d.data && d.data.screenshots) || []).slice(0, 8).forEach(x => urls.push(x.path_full));
+        } catch (e) {}
+      }
+      return urls;
+    })());
+    return slideCache.get(id);
+  };
+  const stopSlides = () => {
+    sGen++; if (sTimer) win.clearTimeout(sTimer); sTimer = null; sList = null;
+    if (sLayer) { const L = sLayer; sLayer = null; L.classList.add('ps5-out'); win.setTimeout(() => L.remove(), 220); }
+  };
+  const showNext = async gen => {
+    if (gen !== sGen || !sList || !sList.length) return;
+    const box = doc.querySelector('.' + HERO_BOX);
+    if (!box) return;
+    if (!sLayer || sLayer.parentElement !== box) {
+      if (sLayer) sLayer.remove();
+      sLayer = doc.createElement('div'); sLayer.className = 'ps5-slides'; box.appendChild(sLayer);
+    }
+    const img = doc.createElement('img');
+    img.className = 'ps5-slide ps5-kb' + (sIdx % 3);
+    img.src = sList[sIdx++ % sList.length];
+    try { await img.decode(); } catch (e) {}
+    if (gen !== sGen || !sLayer) return;
+    sLayer.appendChild(img);
+    while (sLayer.children.length > 2) sLayer.firstChild.remove();   // l'ancienne reste sous la nouvelle pendant le fondu
+    sTimer = win.setTimeout(() => showNext(gen), SLIDE_EVERY);
+  };
+  // zoom lent de l'illustration en cours : animation Web (propriété « scale ») lancée par le plugin, car Steam déplace et
+  // réutilise ses <img> (une animation CSS serait relancée ou figée -> « dézoom »). L'image sortante garde la sienne.
+  let lastHero = null;
+  const heroZoom = new WeakMap();
+  const zoomHero = h => {
+    if (h === lastHero) return;
+    lastHero = h;
+    if (!h || !h.animate) return;
+    const old = heroZoom.get(h); if (old) try { old.cancel(); } catch (e) {}
+    heroZoom.set(h, h.animate([{ scale: '1' }, { scale: '1.1' }], { duration: 20000, easing: 'cubic-bezier(.25,.1,.35,1)', fill: 'forwards' }));
+  };
+  const slideTick = () => {
+    const html = doc.documentElement;
+    let id = null;
+    if (!html.classList.contains('ps5-ingame') && !html.classList.contains('ps5-idle')) {
+      const h = doc.querySelector('.' + HERO_BOX + ' img.' + HERO_IMG + ':not(.' + HERO_OUT + ')');
+      zoomHero(h);
+      const m = h && /\/(?:assets|libraryhero|apps)\/(\d+)\/|customimages\/(\d+)/.exec(h.getAttribute('src') || '');
+      id = m ? (m[1] || m[2]) : null;
+    }
+    if (id === sApp) return;
+    stopSlides(); sApp = id;
+    if (!id) return;
+    const gen = sGen;
+    sTimer = win.setTimeout(async () => {
+      const l = await listFor(id);
+      if (gen !== sGen) return;
+      sList = l; sIdx = 0; showNext(gen);
+    }, SLIDE_WAIT);
+  };
+  const slideIv = win.setInterval(() => { try { slideTick(); } catch (e) {} }, 1000);
   // ---- carrousel de l'accueil sans animation de défilement ----
   // Steam anime le défilement (~150 ms) et ne déplace la sélection qu'À LA FIN de l'animation
   // (OnAnimationScrollComplete -> TakeFocus). Le thème fait défiler la rangée lui-même : durée 0 = sélection immédiate.
@@ -175,7 +257,7 @@ function ps5navInstall(win, log) {
   };
   let unpatchCarousel = null;
   // rappel synchrone (microtâche) : les attributs changent dans la même image que le focus de Steam
-  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} if (!unpatchCarousel) try { patchCarousel(); } catch (e) {} });
+  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} try { slideTick(); } catch (e) {} if (!unpatchCarousel) try { patchCarousel(); } catch (e) {} });
   mo.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'src'] });
   const onFocusTag = () => { try { tags(); } catch (e) {} win.setTimeout(() => { try { tags(); } catch (e) {} }, 0); };
   try { tags(); } catch (e) {}
@@ -186,7 +268,7 @@ function ps5navInstall(win, log) {
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); win.clearInterval(slideIv); try { stopSlides(); } catch (e) {} mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
       for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
@@ -240,7 +322,53 @@ function soundsOff() {
   Object.values(sndUrls || {}).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); sndUrls = null; tagged = null; decoded = null;
 }
 
+// Menu du bouton PS (fenêtre « MainMenu » de Steam) : repères pour le thème (src/mainmenu.css) :
+// data-ps5-menu sur chaque entrée (icônes), data-ps5-name / data-ps5-online sur le panneau (en-tête).
+const MENU_KEYS = [[/^(accueil|home)$/i, 'home'], [/^(biblioth[eè]que|library)$/i, 'library'], [/^(magasin|store)$/i, 'store'],
+  [/^(contacts|friends)/i, 'friends'], [/^(m[ée]dias?|media)$/i, 'media'], [/^(t[ée]l[ée]chargements|downloads)$/i, 'downloads'],
+  [/^(param[eè]tres|settings)$/i, 'settings'], [/^(marche\/arr[eê]t|power)$/i, 'power']];
+let menuDoc = null, menuMo = null;
+function menuTags(doc) {
+  const rows = doc.querySelectorAll('.Panel.Focusable');
+  let panel = null;
+  for (const r of rows) {
+    const t = (r.textContent || '').trim();
+    const hit = MENU_KEYS.find(([re]) => re.test(t));
+    const k = hit ? hit[1] : null;
+    if (k && r.getAttribute('data-ps5-menu') !== k) r.setAttribute('data-ps5-menu', k);
+    if (!k && r.hasAttribute('data-ps5-menu')) r.removeAttribute('data-ps5-menu');
+    if (k && !panel && r.parentElement && r.parentElement.parentElement) panel = r.parentElement.parentElement;   // entrée > rangée > panneau
+  }
+  if (!panel) return;
+  let name = '', online = '0';
+  try { const pe = g_FriendsUIApp.FriendStore.self.persona; name = pe.m_strPlayerName || ''; online = pe.m_ePersonaState ? '1' : '0'; } catch (e) {}
+  if (name && panel.getAttribute('data-ps5-name') !== name) panel.setAttribute('data-ps5-name', name);
+  if (panel.getAttribute('data-ps5-online') !== online) panel.setAttribute('data-ps5-online', online);
+}
+function menuAttach() {
+  let win = null;
+  try {
+    const trees = SteamUIStore.WindowStore.GamepadUIMainWindowInstance.m_FocusNavContext.m_rgGamepadNavigationTrees || [];
+    for (const t of trees) { const w = t && t.m_window; if (w && w.document && /^MainMenu/.test(w.document.title)) { win = w; break; } }
+  } catch (e) {}
+  if (!win) return;
+  if (menuDoc === win.document) { try { menuTags(menuDoc); } catch (e) {} return; }
+  menuDetach();
+  menuDoc = win.document;
+  menuMo = new win.MutationObserver(() => { try { menuTags(menuDoc); } catch (e) {} });
+  menuMo.observe(menuDoc.body, { subtree: true, childList: true, characterData: true });
+  try { menuTags(menuDoc); } catch (e) {}
+  console.log('[PS5 Nav] accroché au menu du bouton PS');
+}
+function menuDetach() {
+  if (menuMo) { try { menuMo.disconnect(); } catch (e) {} }
+  if (menuDoc) try { for (const el of menuDoc.querySelectorAll('[data-ps5-menu],[data-ps5-name],[data-ps5-online]'))
+    ['data-ps5-menu', 'data-ps5-name', 'data-ps5-online'].forEach(k => el.removeAttribute(k)); } catch (e) {}
+  menuMo = null; menuDoc = null;
+}
+
 // s'accroche à la fenêtre Big Picture (elle peut arriver après le plugin, ou être recréée)
+const slideCache = new Map();   // appid -> Promise<liste d'images du diaporama>
 let current = null, off = null, timer = null;
 let lastInput = Date.now();
 const IDLE_MS = 5 * 60 * 1000;   // 5 min sans manette/clavier -> ps5-idle (le thème arrête ses particules)
@@ -278,6 +406,7 @@ function attach() {
       win.document.documentElement.classList.toggle('ps5-idle', Date.now() - lastInput > IDLE_MS);
     } catch (e) {}
     try { boostSync(); } catch (e) {}
+    try { menuAttach(); } catch (e) {}
     if (current === win.document) return;
     if (off) { try { off(); } catch (e) {} }
     off = ps5navInstall(win, (...a) => console.log('[PS5 Nav]', ...a));
@@ -301,6 +430,7 @@ var index = definePlugin(() => {
     onDismount() {
       clearInterval(timer); timer = null;
       try { soundsOff(); } catch (e) {}
+      try { menuDetach(); } catch (e) {}
       try { if (boostApi) boostApi.call('set_ui_boost', false).catch(() => {}); } catch (e) {}
       boostOn = null;
       if (off) { try { off(); } catch (e) {} }

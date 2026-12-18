@@ -31,6 +31,15 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   qu'à la fin de cette animation (~150 ms). Mesuré (Event Timing, appui -> image affichée) : ~270 ms -> ~80 ms.
   Fonds d'écran : la nouvelle illustration est posée tout de suite, l'ancienne s'efface en 0,16 s (au lieu du fondu-zoom
   de 0,3 s de Steam).
+- **Fonds façon intro GTA** : l'illustration du jeu sélectionné zoome lentement (1 -> 1,1 en 20 s, animée par le plugin
+  sur la propriété `scale`, car Steam déplace ses images au changement de jeu). Si on reste 6 s sur un jeu, d'autres images
+  s'enchaînent toutes les 7 s en fondu, chacune avec son zoom ou panoramique lent. Images, dans l'ordre :
+  vos images `<appid>_bg1.jpg` … `_bg8.jpg` (ou `.png`, 1920x1080 conseillé) dans le dossier des illustrations perso de Steam
+  (`~/.local/share/Steam/userdata/<id>/config/grid/`, servi par Steam sous `/customimages/`), sinon les captures du Magasin
+  Steam (jeux Steam, récupérées à la volée). Rien n'est stocké dans ce dépôt. Arrêt en jeu et après 5 min sans action.
+- **Menu du bouton PS** : menu principal de Steam en carte PS5 (pseudo + pastille en ligne, rangées hautes, séparateurs,
+  contour blanc sur la sélection, icônes dessinées pour le thème). `src/mainmenu.css` (fenêtre « MainMenu ») ;
+  `src/mainmenu-sp.css` élargit la vue du menu (Steam la cale sur un élément de Big Picture) et éclaircit le fond derrière.
 - **Mode veille (BC-250 seulement)** : la partie Python du plugin tourne en root et ne sait faire qu'une chose : quand on
   navigue (manette ou clavier sur Big Picture), CPU en `performance` + GPU plancher 1000 MHz (appui -> image ~40-48 ms au
   lieu de ~80) ; après 150 s sans action ou dès qu'un jeu tourne, retour aux réglages normaux (CPU `schedutil`, GPU

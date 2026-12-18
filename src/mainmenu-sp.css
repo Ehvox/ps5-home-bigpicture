@@ -1,0 +1,5 @@
+/* Largeur du menu du bouton PS : Steam cale la fenêtre « MainMenu » sur cet élément de Big Picture (240 px d'origine). */
+.{{#mV0XPo884B8-}}:not(.{{#_3FEhYVFYlLs-}}) { width: 372px !important; }
+/* fond derrière le menu : moins sombre et moins flou (PS5 : l'interface reste bien visible) */
+.{{#_85W1mzCisHc-}}.{{#U-ZDWOhehX4-}} { background: rgba(0, 0, 0, 0.45) !important; }
+.{{#_85W1mzCisHc-}}.{{#halRySDxfH4-}} { backdrop-filter: blur(5px) !important; }

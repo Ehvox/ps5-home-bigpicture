@@ -1,9 +1,9 @@
 {
   "name": "PS5 Home",
-  "version": "v0.9",
+  "version": "v1.1",
   "author": "Ehvox",
   "target": "Home",
-  "description": "Accueil et page d'un jeu façon PS5 (construit par ps5-theme-build.py).",
+  "description": "Accueil, page d'un jeu et menu du bouton PS façon PS5 (construit par ps5-theme-build.py).",
   "manifest_version": 9,
   "inject": {
     "home.css": [
@@ -13,6 +13,12 @@
       "SP"
     ],
     "footer.css": [
+      "SP"
+    ],
+    "mainmenu.css": [
+      "MainMenu"
+    ],
+    "mainmenu-sp.css": [
       "SP"
     ]
   },
