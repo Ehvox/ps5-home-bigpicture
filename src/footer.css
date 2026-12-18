@@ -1,0 +1,17 @@
+/* PS5 Home : barre des boutons du bas, discrète comme les aides de la PS5 (pas de bandeau). */
+.{{#_7byyHZsSfW4-}} {
+  background: linear-gradient(0deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 100%) !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+.{{#_7byyHZsSfW4-}} .{{#s041b-98ijs-}} {
+  font-family: "Noto Sans", "Motiva Sans", sans-serif !important;
+  text-transform: none !important;
+  font-weight: 400 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+  color: rgba(255,255,255,.85) !important;
+}
+.{{#_7byyHZsSfW4-}} .{{#LdHZSeIV2QE-}} { opacity: .9; }
+.{{#_7byyHZsSfW4-}} img { filter: grayscale(1) brightness(1.6); opacity: .85; }

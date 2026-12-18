@@ -1,0 +1,4 @@
+classmap-*.json
+logos-data.json
+__pycache__/
+*.bak

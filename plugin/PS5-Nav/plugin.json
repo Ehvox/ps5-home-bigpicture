@@ -1,0 +1,11 @@
+{
+  "name": "PS5 Nav",
+  "author": "Ehvox",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["style"],
+    "description": "Accueil Big Picture façon PS5 (avec le thème CSS Loader « PS5 Home ») : Bas sur un jeu éclaire Jouer, Droite « … », Entrée agit.",
+    "image": ""
+  }
+}

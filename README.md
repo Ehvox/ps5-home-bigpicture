@@ -1,0 +1,54 @@
+# PS5 Home — Steam Big Picture façon PS5 (CSS Loader + plugin Decky)
+
+Thème [CSS Loader](https://github.com/DeckThemes/SDH-CssLoader) et petit plugin [Decky](https://github.com/SteamDeckHomebrew/decky-loader)
+qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 :
+
+- **Accueil épuré** : rangée d'icônes carrées en haut, la sélectionnée agrandie avec son nom à droite,
+  illustration du jeu en plein écran, logo + accroche du jeu, boutons « Jouer » (ou « Installer ») et « … »,
+  onglets / soldes / nouveautés de Steam masqués (option du thème).
+- **Page d'un jeu** : les infos Steam (Activité, Contenu perso, Communauté, Informations) habillées façon PS5 :
+  illustration fixe qui se floute en descendant, cartes en verre sombre, onglets texte, boutons pilule.
+- **Plugin « PS5 Nav »** : rend « Jouer » et « … » réellement utilisables à la manette
+  (Bas sur un jeu = Jouer, Droite = « … », A = lancer / ouvrir la page, Haut ou B = revenir à la rangée).
+
+Aucune image, police ni son de Sony : seulement la mise en page (police libre Noto Sans).
+
+## Prérequis
+- SteamOS (ou Linux) en Mode Jeu / Big Picture, avec Decky Loader et CSS Loader installés.
+- Python 3. Les scripts parlent au Steam local par son port de débogage CEF (127.0.0.1:8080, ouvert par Decky).
+
+## Installation du thème
+```sh
+git clone <ce dépôt> ps5-home && cd ps5-home
+python3 -I ps5-logos.py          # logos + accroches de VOS jeux (src/logos.css), puis construit le thème
+# ou seulement : python3 -I ps5-theme-build.py
+```
+Le thème est écrit dans `~/homebrew/themes/PS5 Home` et CSS Loader est rechargé ; l'activer dans CSS Loader si besoin.
+
+**Pourquoi un script ?** Steam change les noms de ses classes CSS à chaque mise à jour. Les sources `src/*.css`
+utilisent des jetons (`{{NomDeClasse}}`) résolus au moment de la construction sur les classes actuelles de Steam.
+**Après une mise à jour de Steam : relancer `ps5-theme-build.py`.** Les rares classes « brutes » (`{{#hash}}`)
+sont vérifiées et listées si elles ont disparu (à corriger à la main).
+
+Logos : `overrides.json` (à la main, prioritaire) > logo perso Steam (`userdata/*/config/grid/<appid>_logo.png`) >
+logo officiel Steam. Les jeux hors Steam n'ont un logo que via les deux premiers.
+Relancer `ps5-logos.py` après l'ajout de jeux.
+
+## Installation du plugin PS5 Nav
+```sh
+sudo bash install-ps5nav.sh            # installe dans ~/homebrew/plugins/PS5-Nav et relance Decky
+sudo bash install-ps5nav.sh --revert   # retire
+```
+Source lisible : `plugin-src/ps5nav.js` (le plugin n'a pas d'étape de build : `plugin/PS5-Nav/dist/index.js`).
+
+## Désinstaller
+Supprimer `~/homebrew/themes/PS5 Home` (ou désactiver le thème dans CSS Loader), et `sudo bash install-ps5nav.sh --revert`.
+
+## Notes
+- Mis au point en 1920x1080 sur une carte AMD BC-250 sous SteamOS (Steam client de décembre 2026).
+- `src/home.css` / `src/gamepage.css` contiennent quelques règles propres à GTA VI (raccourcis non-Steam de l'auteur,
+  repérés par leur identifiant) : sans effet chez vous, à adapter comme exemple.
+- `tools/cef-eval.py` : petit client CDP (évaluer du JS dans Steam, captures `--shot=fichier.png`, touches `--key=Down`).
+- `DESIGN.md` : la cible visuelle.
+
+Licence : MIT (voir `LICENSE`, sauf le logo GTA VI).

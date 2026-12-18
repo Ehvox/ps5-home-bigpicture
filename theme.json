@@ -1,0 +1,36 @@
+{
+  "name": "PS5 Home",
+  "version": "v0.4",
+  "author": "Ehvox",
+  "target": "Home",
+  "description": "Accueil et page d'un jeu façon PS5 (construit par ps5-theme-build.py).",
+  "manifest_version": 9,
+  "inject": {
+    "home.css": [
+      "SP"
+    ],
+    "gamepage.css": [
+      "SP"
+    ],
+    "footer.css": [
+      "SP"
+    ],
+    "logos.css": [
+      "SP"
+    ]
+  },
+  "patches": {
+    "Onglets de l'accueil": {
+      "default": "Masqués",
+      "type": "dropdown",
+      "values": {
+        "Masqués": {
+          "home-notabs.css": [
+            "SP"
+          ]
+        },
+        "Visibles": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+/* option « Onglets de l'accueil : masqués » : pas d'onglets Nouveautés / Contacts / Recommandations, comme sur PS5 */
+/* .{{BasicHome}} est la racine de toute l'interface : on vise le conteneur propre à l'accueil */
+.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{GamepadTabbedPage}} { display: none !important; }
