@@ -36,8 +36,6 @@ L.append(f'{G} > div[data-ps5-past] {{ opacity: 0; }}')
 L += ['', '/* GTA VI : badge « STEAM LINK » sur la version streaming */',
       f'{G} > div[data-ps5-tile~="3630216619"] .{{{{LibraryItemBox}}}}::after ' + badge,
       f'{G} > div[data-ps5-tile~="3630216619"]:is(.gpfocuswithin, :focus-within) .{{{{LibraryItemBox}}}}::after ' + badge_sel, '',
-      '/* GTA VI via Steam Link : même illustration nette que le jeu principal */',
-      'html[data-ps5-app="3630216619"] .{{BasicHome}} .{{#UEe4OXX8XVo-}} img {\n  content: url("https://steamloopback.host/customimages/3721296903_hero.png");\n}', '',
       '/* jeu non installé : « Installer » au lieu de « Jouer » */',
       'html[data-ps5-uninst] .{{BasicHome}} .{{BasicGameCarousel}}::before { content: "Installer"; }', '',
       '/* onglet Nouveautés : bloc des offres spéciales */',

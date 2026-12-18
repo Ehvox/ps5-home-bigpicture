@@ -91,10 +91,6 @@
   padding: 5px 10px 5px 13px;
 }
 
-/* GTA VI via Steam Link : même illustration nette que le jeu principal (la sienne est floue avec un badge) */
-.{{BasicHome}}:has(.{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) img[src*="customimages/3630216619"]) .{{#UEe4OXX8XVo-}} img {
-  content: url("https://steamloopback.host/customimages/3721296903_hero.png");
-}
 
 /* ---------- jeu non installé : « Installer » au lieu de « Jouer » (Steam met une icône UninstalledIcon dans la tuile) ---------- */
 .{{BasicHome}}:has(.{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{UninstalledIcon}}) .{{BasicGameCarousel}}::before {

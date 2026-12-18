@@ -29,6 +29,12 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   par `ps5-focus-css.py` depuis `focus-has.css`. Sons : WAV sans silence de tête, décodage mis en cache par le plugin.
   Le plugin supprime aussi l'animation de défilement du carrousel de l'accueil : Steam ne déplaçait la sélection
   qu'à la fin de cette animation (~150 ms). Mesuré (Event Timing, appui -> image affichée) : ~270 ms -> ~80 ms.
+  Fonds d'écran : la nouvelle illustration est posée tout de suite, l'ancienne s'efface en 0,16 s (au lieu du fondu-zoom
+  de 0,3 s de Steam).
+- **Mode veille (BC-250 seulement)** : la partie Python du plugin tourne en root et ne sait faire qu'une chose : quand on
+  navigue (manette ou clavier sur Big Picture), CPU en `performance` + GPU plancher 1000 MHz (appui -> image ~40-48 ms au
+  lieu de ~80) ; après 150 s sans action ou dès qu'un jeu tourne, retour aux réglages normaux (CPU `schedutil`, GPU
+  350 MHz -> réglage enregistré par `bc250-gpu-freq-restore`). Ne fait rien sans l'outillage `/var/lib/bc250-control`.
 
 Aucune image ni police de Sony : seulement la mise en page (police libre Noto Sans).
 
@@ -56,8 +62,10 @@ Relancer `ps5-logos.py` après l'ajout de jeux.
 ## Installation du plugin PS5 Nav
 ```sh
 sudo bash install-ps5nav.sh            # installe dans ~/homebrew/plugins/PS5-Nav et relance Decky
-sudo bash install-ps5nav.sh --revert   # retire
+sudo bash install-ps5nav.sh --revert   # retire (BC-250 : remet aussi CPU schedutil + GPU enregistré)
 ```
+Le dossier du plugin appartient à root (sa partie Python tourne en root), seul `dist/` reste à l'utilisateur.
+`dist/index.js` est au format IIFE (chargé par eval par Decky, `package.json` sans `"type": "module"`).
 Source lisible : `plugin-src/ps5nav.js` (le plugin n'a pas d'étape de build : `plugin/PS5-Nav/dist/index.js`).
 
 ## Désinstaller

@@ -90,6 +90,12 @@
   object-fit: cover !important;
   object-position: center top;
 }
+/* changement de jeu : fondu court sans zoom ni glissement (Steam : 0,3 s, nouvelle image 1,03 -> 1, ancienne -> 1,08 + 32 px).
+   La nouvelle image est insérée SOUS l'ancienne : elle s'affiche tout de suite, l'ancienne s'efface par-dessus (pas de creux sombre). */
+.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}} { transition: none !important; }
+.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}:is(.{{#KfbSv-wgypc-}}, .{{#IwCV8VAmBBE-}}):not(.{{#NXfsmc--N-U-}}) { animation: none !important; opacity: 1 !important; transform: none !important; }
+.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}.{{#NXfsmc--N-U-}}:is(.{{#KfbSv-wgypc-}}, .{{#IwCV8VAmBBE-}}) { animation: ps5herofade .16s ease-out forwards !important; transform: none !important; }
+@keyframes ps5herofade { from { opacity: 1; } to { opacity: 0; } }
 .{{BasicHome}} .{{#UEe4OXX8XVo-}}::after {
   content: "";
   position: absolute;

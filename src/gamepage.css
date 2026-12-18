@@ -122,9 +122,7 @@
 
 /* ---------- GTA VI (prioritaire) : logo officiel à la place du titre texte ; illustration nette pour Steam Link ---------- */
 /* logo GTA VI à la place du titre : focus-fast.css (plugin) ou focus-has.css */
-.{{TopCapsule}} .{{HeaderBackgroundImage@TopCapsule}} img[src*="customimages/3630216619_hero"] {
-  content: url("https://steamloopback.host/customimages/3721296903_hero.png");
-}
+/* (illustration de GTA VI via Steam Link : remplacée dans Steam même le 18/12, plus de substitution ici) */
 
 /* =====================================================================
    v0.4 : contenu de la page du jeu (infos Steam) habillé façon PS5
