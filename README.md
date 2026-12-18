@@ -14,6 +14,9 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-particles.py [graine]` (densité, tailles, vitesses en tête du script).
 - **Sons d'interface** (plugin) : les sons de Steam sont remplacés par des sons courts et feutrés dans l'esprit de la PS5,
   ORIGINAUX (synthétisés par `ps5-sounds.py`, aucun son de Sony). Écoute : dossier `sounds/`. Volume : `python3 -I ps5-sounds.py 0.6`.
+  Votre propre pack (par ex. un pack « PS5 » d'Audio Loader : `Navigation.mp3`, `Navigation_Enter.mp3`, `Navigation_Back.mp3`,
+  `Prompt*.mp3`, `Control Center_On/Off.mp3`, `Trophy_Notification.mp3`) : `python3 -I ps5-sounds.py --pack <dossier>`
+  puis réinstaller le plugin ; volumes égalisés automatiquement (ffmpeg). Aucun pack n'est fourni dans ce dépôt.
 - **Plugin « PS5 Nav »** : rend « Jouer » et « … » réellement utilisables à la manette
   (Bas sur un jeu = Jouer, Droite = « … », A = lancer / ouvrir la page, Haut ou B = revenir à la rangée).
 

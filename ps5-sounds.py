@@ -3,13 +3,22 @@
 aucun son de Sony n'est copié. Écrit sounds/<nom Steam>.wav (pour écouter) et les intègre au plugin
 PS5 Nav (bloc « sons » de plugin/PS5-Nav/dist/index.js), qui remplace les sons de Steam par ceux-ci.
 
-Usage : python3 -I ps5-sounds.py [volume 0..1, défaut 1]   puis recharger le plugin.
+Usage : python3 -I ps5-sounds.py [volume 0..1, défaut 0,85] [--pack DOSSIER] [--out index.js]   puis recharger le plugin.
+  --pack DOSSIER : pack de sons fourni par l'utilisateur (fichiers « Navigation.mp3 », « Navigation_Enter.mp3 »…,
+                   nommage des packs « PS5 » d'Audio Loader) ; remplace les sons correspondants (table PACK_MAP),
+                   volumes égalisés sur ceux de Steam (ffmpeg). Les sons absents du pack restent les sons originaux.
+                   Un pack n'est jamais copié dans le dépôt : il n'est intégré qu'au plugin installé localement.
 """
-import base64, io, math, os, random, re, struct, sys, wave
+import argparse, base64, io, math, os, random, re, shutil, struct, subprocess, sys, tempfile, wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SR = 44100
-VOL = float(sys.argv[1]) if len(sys.argv) > 1 else 0.85
+ap = argparse.ArgumentParser()
+ap.add_argument("vol", nargs="?", type=float, default=0.85)
+ap.add_argument("--pack")
+ap.add_argument("--out")
+ARGS = ap.parse_args()
+VOL = ARGS.vol
 rnd = random.Random(7)
 
 
@@ -113,15 +122,48 @@ data = {}
 for name, s in SOUNDS.items():
     b = wav_bytes(list(s))
     open(os.path.join(HERE, "sounds", name + ".wav"), "wb").write(b)
-    data[name] = base64.b64encode(b).decode()
+    data[name] = ("audio/wav", base64.b64encode(b).decode())
 
-block = "// <sons> GÉNÉRÉ par ps5-sounds.py (sons originaux, WAV base64) : ne pas modifier à la main\nconst PS5_SOUNDS = {\n" + \
-        "".join(f'  "{k}": "{v}",\n' for k, v in data.items()) + "};\n// </sons>"
-idx = os.path.join(HERE, "plugin", "PS5-Nav", "dist", "index.js")
+# pack utilisateur : fichier du pack -> sons de Steam qu'il remplace
+PACK_MAP = {
+    "Navigation":          ["deck_ui_navigation", "deck_ui_misc_10", "deck_ui_tile_scroll", "deck_ui_misc_01",
+                            "deck_ui_tab_transition_01", "deck_ui_slider_up", "deck_ui_slider_down"],
+    "Navigation_Enter":    ["deck_ui_default_activation", "deck_ui_into_game_detail", "deck_ui_switch_toggle_on"],
+    "Navigation_Back":     ["deck_ui_out_of_game_detail", "deck_ui_switch_toggle_off", "deck_ui_misc_08"],
+    "Prompt":              ["deck_ui_show_modal"],
+    "Prompt_Back":         ["deck_ui_hide_modal"],
+    "Prompt_Enter":        ["deck_ui_launch_game"],
+    "Control Center_On":   ["deck_ui_side_menu_fly_in"],
+    "Control Center_Off":  ["deck_ui_side_menu_fly_out"],
+    "Trophy_Notification": ["deck_ui_achievement_toast", "deck_ui_toast", "deck_ui_message_toast"],
+}
+TARGET_MEAN_DB = -29.0   # volume moyen visé (sons de Steam : -26 à -39 dB)
+src = "sons originaux"
+if ARGS.pack:
+    src = "pack " + os.path.basename(os.path.normpath(ARGS.pack)) + " + sons originaux pour le reste"
+    for base, names in PACK_MAP.items():
+        f = next((os.path.join(ARGS.pack, base + e) for e in (".mp3", ".ogg", ".wav", ".flac") if os.path.exists(os.path.join(ARGS.pack, base + e))), None)
+        if not f:
+            print("absent du pack :", base); continue
+        det = subprocess.run(["ffmpeg", "-hide_banner", "-i", f, "-af", "volumedetect", "-f", "null", "/dev/null"],
+                             capture_output=True, text=True).stderr
+        mean = float(re.search(r"mean_volume: (-?[0-9.]+) dB", det).group(1))
+        gain = TARGET_MEAN_DB - mean + 20 * math.log10(max(VOL, 1e-3) / 0.85)
+        with tempfile.NamedTemporaryFile(suffix=".mp3") as t:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-af", f"volume={gain:.1f}dB,alimiter=limit=0.9",
+                            "-c:a", "libmp3lame", "-q:a", "3", t.name], check=True)
+            b = open(t.name, "rb").read()
+        print(f"pack : {base:20s} moyenne {mean:6.1f} dB -> gain {gain:+5.1f} dB -> {', '.join(names)}")
+        for n in names:
+            data[n] = ("audio/mpeg", base64.b64encode(b).decode())
+
+block = f"// <sons> GÉNÉRÉ par ps5-sounds.py ({src}) : ne pas modifier à la main\nconst PS5_SOUNDS = {{\n" + \
+        "".join(f'  "{k}": ["{m}", "{v}"],\n' for k, (m, v) in data.items()) + "};\n// </sons>"
+idx = ARGS.out or os.path.join(HERE, "plugin", "PS5-Nav", "dist", "index.js")
 js = open(idx).read()
 if "// <sons>" in js:
     js = re.sub(r"// <sons>.*?// </sons>", lambda m: block, js, flags=re.S)
 else:
     js = js.replace("const definePlugin", block + "\n\nconst definePlugin", 1)
 open(idx, "w").write(js)
-print(f"{len(data)} sons écrits dans sounds/ et intégrés au plugin ({sum(len(v) for v in data.values()) // 1024} Kio base64)")
+print(f"{len(data)} sons intégrés à {idx} ({src} ; {sum(len(v) for m, v in data.values()) // 1024} Kio base64)")
