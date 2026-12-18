@@ -8,6 +8,10 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   onglets / soldes / nouveautés de Steam masqués (option du thème).
 - **Page d'un jeu** : les infos Steam (Activité, Contenu perso, Communauté, Informations) habillées façon PS5 :
   illustration fixe qui se floute en descendant, cartes en verre sombre, onglets texte, boutons pilule.
+- **Particules** (façon PS4 / PS3) : points lumineux et taches floues qui dérivent lentement sur le fond de l'accueil.
+  Option CSS Loader « Particules » : Fluides (24 im/s, défaut) / Éco (6 im/s) / Désactivées. Arrêtées pendant une partie
+  et après 5 min sans manette (avec le plugin). Coût mesuré : ~55 % d'un cœur pour l'interface Steam en Fluides
+  (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-particles.py [graine]` (densité, tailles, vitesses en tête du script).
 - **Plugin « PS5 Nav »** : rend « Jouer » et « … » réellement utilisables à la manette
   (Bas sur un jeu = Jouer, Droite = « … », A = lancer / ouvrir la page, Haut ou B = revenir à la rangée).
 

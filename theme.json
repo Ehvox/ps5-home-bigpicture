@@ -1,6 +1,6 @@
 {
   "name": "PS5 Home",
-  "version": "v0.4",
+  "version": "v0.5",
   "author": "Ehvox",
   "target": "Home",
   "description": "Accueil et page d'un jeu façon PS5 (construit par ps5-theme-build.py).",
@@ -30,6 +30,26 @@
           ]
         },
         "Visibles": {}
+      }
+    },
+    "Particules": {
+      "default": "Fluides (24 im/s)",
+      "type": "dropdown",
+      "values": {
+        "Fluides (24 im/s)": {
+          "particles.css": [
+            "SP"
+          ]
+        },
+        "Éco (6 im/s)": {
+          "particles.css": [
+            "SP"
+          ],
+          "particles-eco.css": [
+            "SP"
+          ]
+        },
+        "Désactivées": {}
       }
     }
   }

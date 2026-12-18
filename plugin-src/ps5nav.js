@@ -77,18 +77,28 @@ function ps5navInstall(win, log) {
       if (node) { try { node.BTakeFocus(); log && log('focus rendu au jeu'); } catch (err) {} }
     }
   }, 200);
-  const L = [['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_oncancel', onCancel], ['focusin', onFocus]];
+  const touch = () => { lastInput = Date.now(); if (doc.documentElement.classList.contains('ps5-idle')) doc.documentElement.classList.remove('ps5-idle'); };
+  const L = [['vgp_onbuttondown', touch], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
+             ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_oncancel', onCancel], ['focusin', onFocus]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => { clearInterval(guard); L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0); };
 }
 
 // s'accroche à la fenêtre Big Picture (elle peut arriver après le plugin, ou être recréée)
 let current = null, off = null, timer = null;
+let lastInput = Date.now();
+const IDLE_MS = 5 * 60 * 1000;   // 5 min sans manette/clavier -> ps5-idle (le thème arrête ses particules)
 function attach() {
   try {
     const inst = window.SteamUIStore && SteamUIStore.WindowStore && SteamUIStore.WindowStore.GamepadUIMainWindowInstance;
     const win = inst && inst.BrowserWindow;
     if (!win || !win.document || !window.DFL || !DFL.classMap) return;
+    // jeu en cours -> classe ps5-ingame : le thème arrête ses animations (particules) pendant la partie
+    try {
+      const ingame = !!(SteamUIStore.MainRunningAppID || (SteamUIStore.RunningApps && SteamUIStore.RunningApps.length));
+      win.document.documentElement.classList.toggle('ps5-ingame', ingame);
+      win.document.documentElement.classList.toggle('ps5-idle', Date.now() - lastInput > IDLE_MS);
+    } catch (e) {}
     if (current === win.document) return;
     if (off) { try { off(); } catch (e) {} }
     off = ps5navInstall(win, (...a) => console.log('[PS5 Nav]', ...a));
