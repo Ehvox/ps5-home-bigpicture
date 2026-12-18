@@ -14,23 +14,24 @@ import os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "src", "particles.css")
 seed = int(sys.argv[1]) if len(sys.argv) > 1 else 5
-FPS_MAIN, FPS_ECO = 24, 6   # images/s. Mesuré 18/12 (CPU de Steam, % d'un cœur) : figé 3, 6 im/s 36, 10 im/s 50, 24 im/s 56, sans limite 170
+FPS_MAIN, FPS_ECO = 60, 6   # images/s. Mesuré 18/12 (CPU de Steam, % d'un cœur) : figé 3, 6 im/s 36, 10 im/s 50, 24 im/s 56, sans limite 170
 rnd = random.Random(seed)
 
 # (pseudo-élément hôte, motif px, nb de points, rayon min/max px, opacité min/max du cœur, durée s, balancement px, scintillement s)
 LAYERS = [
-    (".{{#UEe4OXX8XVo-}}::before", 380, 18, 1.6, 3.4, .65, 1.0, 95, 18, 0),    # loin : petits, lents
-    (".{{#PNqI-7IfIqw-}}::after",  560, 12, 3.5, 8.0, .5, .85, 62, 34, 7),    # milieu
-    (".{{#Ii-H-52Dzjw-}}::after",  820, 7,  18,  42,  .2, .32, 40, 60, 11),   # près : grosses taches floues (bokeh)
+    (".{{#UEe4OXX8XVo-}}::before", 380, 14, 0.7, 1.5, .35, .6, 95, 18, 0),    # loin : petits, lents
+    (".{{#PNqI-7IfIqw-}}::after",  560, 9,  1.4, 3.0, .25, .45, 62, 34, 7),    # milieu
+    (".{{#Ii-H-52Dzjw-}}::after",  820, 5,  7,   14,  .06, .11, 40, 60, 11),   # près : grosses taches floues (bokeh)
 ]
 TINTS = ["255,255,255", "214,232,255", "190,215,255", "255,244,226"]
 
 
 def anim_for(i, dur, tw, fps):
-    # steps : une mise à jour toutes les 1/fps s, toutes les couches au même rythme (images communes)
-    a = f"ps5part{i} {dur}s steps({max(1, round(dur / 4 * fps))}, end) infinite"
+    # fps >= 60 : animation libre (fluide, cadence de l'écran) ; sinon steps() = une mise à jour toutes les 1/fps s
+    tm = "linear" if fps >= 60 else f"steps({max(1, round(dur / 4 * fps))}, end)"
+    a = f"ps5part{i} {dur}s {tm} infinite"
     if tw:
-        a += f", ps5twinkle{i} {tw}s steps({max(1, round(tw * fps))}, end) infinite alternate"
+        a += f", ps5twinkle{i} {tw}s " + ("ease-in-out" if fps >= 60 else f"steps({max(1, round(tw * fps))}, end)") + " infinite alternate"
     return a
 
 
@@ -76,7 +77,7 @@ for i, (host, size, n, rmin, rmax, amin, amax, dur, sway, tw) in enumerate(LAYER
   100% {{ transform: translate3d(0, -{size}px, 0); }}
 }}""")
     if tw:
-        css.append(f"@keyframes ps5twinkle{i} {{ from {{ opacity: 1; }} to {{ opacity: .45; }} }}")
+        css.append(f"@keyframes ps5twinkle{i} {{ from {{ opacity: 1; }} to {{ opacity: .35; }} }}")
     css.append("")
 css.append("""/* jeu en cours : animation arrêtée (aucun calcul pendant la partie) */
 html.ps5-ingame .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#UEe4OXX8XVo-}}::before,

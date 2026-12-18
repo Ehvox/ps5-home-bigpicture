@@ -33,10 +33,10 @@
       }
     },
     "Particules": {
-      "default": "Fluides (24 im/s)",
+      "default": "Fluides (60 im/s)",
       "type": "dropdown",
       "values": {
-        "Fluides (24 im/s)": {
+        "Fluides (60 im/s)": {
           "particles.css": [
             "SP"
           ]
