@@ -12,11 +12,14 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   Option CSS Loader « Particules » : Fluides (60 im/s, défaut) / Éco (6 im/s) / Désactivées. Masquées pendant une partie
   et après 5 min sans manette (avec le plugin). Coût mesuré : ~170 % d'un cœur pour l'interface Steam en Fluides
   (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-particles.py [graine]` (densité, tailles, vitesses en tête du script).
-- **Sons d'interface** (plugin) : les sons de Steam sont remplacés par des sons courts et feutrés dans l'esprit de la PS5,
-  ORIGINAUX (synthétisés par `ps5-sounds.py`, aucun son de Sony). Écoute : dossier `sounds/`. Volume : `python3 -I ps5-sounds.py 0.6`.
-  Votre propre pack (par ex. un pack « PS5 » d'Audio Loader : `Navigation.mp3`, `Navigation_Enter.mp3`, `Navigation_Back.mp3`,
-  `Prompt*.mp3`, `Control Center_On/Off.mp3`, `Trophy_Notification.mp3`) : `python3 -I ps5-sounds.py --pack <dossier>`
-  puis réinstaller le plugin ; volumes égalisés automatiquement (ffmpeg). Aucun pack n'est fourni dans ce dépôt.
+- **Sons d'interface** (plugin) : les sons de Steam sont remplacés par ceux du pack « PS5 2.0 » (`sounds-pack/PS5_2.0/`,
+  reproduction libre de droits) : navigation, validation, retour, fenêtres, menu latéral, notifications. Volumes égalisés
+  sur ceux de Steam, silences de début coupés (WAV). Les sons que le pack ne couvre pas sont des sons originaux synthétisés
+  par `ps5-sounds.py` (écoute : dossier `sounds/`).
+  Régénérer : `python3 -I ps5-sounds.py --pack sounds-pack/PS5_2.0` (volume : premier argument, ex. `0.6`) ;
+  autre pack au même nommage (`Navigation.mp3`, `Navigation_Enter.mp3`, `Navigation_Back.mp3`, `Prompt*.mp3`,
+  `Control Center_On/Off.mp3`, `Trophy_Notification.mp3`) : `--pack <dossier>` ; sons originaux seuls : sans `--pack`.
+  Puis réinstaller le plugin.
 - **Plugin « PS5 Nav »** : rend « Jouer » et « … » réellement utilisables à la manette
   (Bas sur un jeu = Jouer, Droite = « … », A = lancer / ouvrir la page, Haut ou B = revenir à la rangée).
 - **Réactivité** : le thème n'utilise plus de sélecteurs `:has()` (leur seule présence ralentissait chaque déplacement
@@ -25,7 +28,7 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   / Sans plugin (lent, ancienne version en `:has()` : `focus-has.css`, `logos-has.css`). `focus-fast.css` est généré
   par `ps5-focus-css.py` depuis `focus-has.css`. Sons : WAV sans silence de tête, décodage mis en cache par le plugin.
 
-Aucune image, police ni son de Sony : seulement la mise en page (police libre Noto Sans).
+Aucune image ni police de Sony : seulement la mise en page (police libre Noto Sans).
 
 ## Prérequis
 - SteamOS (ou Linux) en Mode Jeu / Big Picture, avec Decky Loader et CSS Loader installés.
