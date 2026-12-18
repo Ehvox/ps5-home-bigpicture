@@ -109,7 +109,9 @@ function ps5navInstall(win, log) {
   }, 200);
   // ---- marqueurs pour le thème (remplacent ses sélecteurs :has(), qui ralentissaient chaque déplacement de ~100 ms) ----
   // html[data-ps5-app]=jeu sélectionné, html[data-ps5-uninst], carrousel[data-ps5-idx]=rang de la tuile sélectionnée,
-  // tuile/TopCapsule[data-ps5-app]=jeu(x) de leurs images, [data-ps5-hide]=parent du bloc des offres (onglet Nouveautés).
+  // tuile[data-ps5-tile] / TopCapsule[data-ps5-cap]=jeu(x) de leurs images, [data-ps5-hide]=parent du bloc des offres (onglet Nouveautés).
+  // Un nom d'attribut par usage : Chrome regroupe les invalidations par nom ; une règle « [data-x] … * » ailleurs
+  // ferait recalculer toute la page à chaque changement de html[data-x] (mesuré : 29 ms).
   const topCls = (DFL.classMap.find(m => m && m.TopCapsule) || {}).TopCapsule;
   const OFFERS = 'Vrm7GmprRkc-';
   const ids = el => {
@@ -131,7 +133,7 @@ function ps5navInstall(win, log) {
       const kids = g.children;
       for (let i = 0; i < kids.length; i++) {
         const t = kids[i], id = ids(t);
-        put(t, 'data-ps5-app', id);
+        put(t, 'data-ps5-tile', id);
         if (!idx && (t.classList.contains('gpfocuswithin') || t.matches(':focus-within'))) {
           idx = String(i + 1); app = id.split(' ')[0];
           uninst = uninstCls && t.getElementsByClassName(uninstCls).length ? '1' : '';
@@ -145,23 +147,46 @@ function ps5navInstall(win, log) {
     }
     put(doc.documentElement, 'data-ps5-app', app);
     put(doc.documentElement, 'data-ps5-uninst', uninst);
-    if (topCls) for (const c of doc.getElementsByClassName(topCls)) put(c, 'data-ps5-app', ids(c));
+    if (topCls) for (const c of doc.getElementsByClassName(topCls)) put(c, 'data-ps5-cap', ids(c));
     for (const o of doc.getElementsByClassName(OFFERS)) if (o.parentElement) put(o.parentElement, 'data-ps5-hide', '1');
   };
+  // ---- carrousel de l'accueil sans animation de défilement ----
+  // Steam anime le défilement (~150 ms) et ne déplace la sélection qu'À LA FIN de l'animation
+  // (OnAnimationScrollComplete -> TakeFocus). Le thème fait défiler la rangée lui-même : durée 0 = sélection immédiate.
+  // Limité au carrousel de l'accueil (BasicGameCarousel) ; les autres carrousels de Steam gardent leur animation.
+  const patchCarousel = () => {
+    if (!carouselCls) return;
+    const car = doc.querySelector('.' + carouselCls); if (!car) return;
+    const fk = Object.keys(car).find(k => k.startsWith('__reactFiber$')); if (!fk) return;
+    let f = car[fk], n = 0;
+    while (f && n++ < 60 && !(f.stateNode && typeof f.stateNode.StartScrollAnimation === 'function')) f = f.return;
+    if (!f || !f.stateNode || n > 60) return;
+    const proto = Object.getPrototypeOf(f.stateNode);
+    if (proto.__ps5Orig) return;
+    const orig = proto.__ps5Orig = proto.StartScrollAnimation;
+    proto.StartScrollAnimation = function (a, b, c, d, ms) {
+      try { const g = this.m_refGridElement; if (ms && g && g.closest && g.closest('.' + carouselCls)) ms = 0; } catch (e) {}
+      return orig.call(this, a, b, c, d, ms);
+    };
+    unpatchCarousel = () => { if (proto.__ps5Orig) { proto.StartScrollAnimation = proto.__ps5Orig; delete proto.__ps5Orig; } };
+    log && log('carrousel : défilement instantané');
+  };
+  let unpatchCarousel = null;
   // rappel synchrone (microtâche) : les attributs changent dans la même image que le focus de Steam
-  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} });
+  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} if (!unpatchCarousel) try { patchCarousel(); } catch (e) {} });
   mo.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'src'] });
   const onFocusTag = () => { try { tags(); } catch (e) {} win.setTimeout(() => { try { tags(); } catch (e) {} }, 0); };
   try { tags(); } catch (e) {}
+  try { patchCarousel(); } catch (e) {}
   const touch = () => { lastInput = Date.now(); if (doc.documentElement.classList.contains('ps5-idle')) doc.documentElement.classList.remove('ps5-idle'); };
   const L = [['vgp_onbuttondown', touch], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
              ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_oncancel', onCancel], ['focusin', onFocus],
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); mo.disconnect(); L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
-      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-past'])
+      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
     } catch (e) {}
   };

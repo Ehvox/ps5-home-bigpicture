@@ -24,16 +24,18 @@ L = ['/* Variante RAPIDE (défaut) : le plugin PS5 Nav pose des attributs, plus 
      '     html[data-ps5-app]      identifiant (appid ou image perso) du jeu sélectionné dans le carrousel',
      '     html[data-ps5-uninst]   le jeu sélectionné n\'est pas installé',
      '     carrousel[data-ps5-idx] rang (1, 2, …) de la tuile sélectionnée, et sa variable --ps5-shift (décalage en tuiles)',
-     '     tuile[data-ps5-past]    tuile passée au-delà de la précédente (masquée) ; tuile/TopCapsule[data-ps5-app]',
+     '     tuile[data-ps5-past]    tuile passée au-delà de la précédente (masquée) ; tuile[data-ps5-tile] / TopCapsule[data-ps5-cap]',
      '     [data-ps5-hide]         parent du bloc des offres spéciales (onglet Nouveautés)',
      '   GÉNÉRÉ par ps5-focus-css.py depuis focus-has.css : ne pas modifier à la main. */', '',
      '/* la tuile sélectionnée reste en 2e position (la précédente visible à gauche, comme sur PS5) ; tuiles passées masquées */']
+# variable NON héritée : héritée, chaque changement ferait recalculer les ~600 éléments de la rangée (mesuré 16-25 ms)
+L.append("@property --ps5-shift { syntax: '<number>'; inherits: false; initial-value: 0; }")
 # une règle chacune (et non une par rang) : des règles finissant par « div:nth-child(…) » sont testées sur chaque <div>
 L.append(f'{G}[data-ps5-idx] {{ transform: translateX(calc(-1 * var(--ps5-shift, 0) * (var(--ps5-tile) + var(--ps5-gap)))); }}')
 L.append(f'{G} > div[data-ps5-past] {{ opacity: 0; }}')
 L += ['', '/* GTA VI : badge « STEAM LINK » sur la version streaming */',
-      f'{G} > div[data-ps5-app~="3630216619"] .{{{{LibraryItemBox}}}}::after ' + badge,
-      f'{G} > div[data-ps5-app~="3630216619"]:is(.gpfocuswithin, :focus-within) .{{{{LibraryItemBox}}}}::after ' + badge_sel, '',
+      f'{G} > div[data-ps5-tile~="3630216619"] .{{{{LibraryItemBox}}}}::after ' + badge,
+      f'{G} > div[data-ps5-tile~="3630216619"]:is(.gpfocuswithin, :focus-within) .{{{{LibraryItemBox}}}}::after ' + badge_sel, '',
       '/* GTA VI via Steam Link : même illustration nette que le jeu principal */',
       'html[data-ps5-app="3630216619"] .{{BasicHome}} .{{#UEe4OXX8XVo-}} img {\n  content: url("https://steamloopback.host/customimages/3721296903_hero.png");\n}', '',
       '/* jeu non installé : « Installer » au lieu de « Jouer » */',
@@ -41,8 +43,8 @@ L += ['', '/* GTA VI : badge « STEAM LINK » sur la version streaming */',
       '/* onglet Nouveautés : bloc des offres spéciales */',
       '.{{BasicHome}} .{{#DaA-L7ruhkI-}} [data-ps5-hide] { display: none !important; }', '',
       '/* page du jeu : logo GTA VI à la place du titre texte */',
-      '.{{TopCapsule}}:is([data-ps5-app~="3721296903"], [data-ps5-app~="3630216619"]) .{{SVGTitle@TopCapsule}} ' + gta_logo,
-      '.{{TopCapsule}}:is([data-ps5-app~="3721296903"], [data-ps5-app~="3630216619"]) .{{SVGTitle@TopCapsule}} * { visibility: hidden !important; }']
+      '.{{TopCapsule}}:is([data-ps5-cap~="3721296903"], [data-ps5-cap~="3630216619"]) .{{SVGTitle@TopCapsule}} ' + gta_logo,
+      '.{{TopCapsule}}:is([data-ps5-cap~="3721296903"], [data-ps5-cap~="3630216619"]) .{{SVGTitle@TopCapsule}} * { visibility: hidden !important; }']
 out = os.path.join(HERE, 'src', 'focus-fast.css')
 open(out, 'w').write('\n'.join(L) + '\n')
 print(out, len(L), 'lignes')

@@ -27,6 +27,8 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   lus par `src/focus-fast.css` et `src/logos.css`. Option CSS Loader « Moteur de l'accueil » : Rapide (plugin PS5 Nav, défaut)
   / Sans plugin (lent, ancienne version en `:has()` : `focus-has.css`, `logos-has.css`). `focus-fast.css` est généré
   par `ps5-focus-css.py` depuis `focus-has.css`. Sons : WAV sans silence de tête, décodage mis en cache par le plugin.
+  Le plugin supprime aussi l'animation de défilement du carrousel de l'accueil : Steam ne déplaçait la sélection
+  qu'à la fin de cette animation (~150 ms). Mesuré (Event Timing, appui -> image affichée) : ~270 ms -> ~80 ms.
 
 Aucune image ni police de Sony : seulement la mise en page (police libre Noto Sans).
 

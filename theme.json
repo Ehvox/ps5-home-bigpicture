@@ -1,6 +1,6 @@
 {
   "name": "PS5 Home",
-  "version": "v0.7",
+  "version": "v0.8",
   "author": "Ehvox",
   "target": "Home",
   "description": "Accueil et page d'un jeu façon PS5 (construit par ps5-theme-build.py).",
