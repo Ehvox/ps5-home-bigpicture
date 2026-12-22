@@ -34,21 +34,22 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
 - **Vidéo de démarrage** (plugin) : fondu de la vidéo vers l'accueil, commencé avant sa fin. La vidéo n'est pas fournie
   (voir « Vidéo de démarrage »).
 - **Aides des touches** du bas masquées (option CSS Loader).
-- **Sons d'interface** (plugin) : les sons de Steam sont remplacés par ceux du pack « PS5 2.0 » (`sounds-pack/PS5_2.0/`,
-  reproduction libre de droits) : navigation, validation, retour, fenêtres, menu latéral, notifications. Volumes égalisés
-  sur ceux de Steam, silences de début coupés (WAV). Les sons que le pack ne couvre pas sont des sons originaux synthétisés
-  par `ps5-sounds.py` (écoute : dossier `sounds/`).
-  Régénérer : `python3 -I ps5-sounds.py --pack sounds-pack/PS5_2.0` (volume : premier argument, ex. `0.6`) ;
-  autre pack au même nommage (`Navigation.mp3`, `Navigation_Enter.mp3`, `Navigation_Back.mp3`, `Prompt*.mp3`,
-  `Control Center_On/Off.mp3`, `Trophy_Notification.mp3`) : `--pack <dossier>` ; sons originaux seuls : sans `--pack`.
-  Puis réinstaller le plugin.
+- **Sons d'interface** (plugin) : sons de la PS5, extraits de captures de console, à leur volume relatif d'origine
+  (`sounds-pack/PS5_reel/`, 14 sons nommés par action). Chaque action a le sien : déplacement, validation, retour, dialogue
+  ouvert / validé, menu Options, menu PS et accès rapide, clavier (ouverture, touches, fermeture), notification, trophée,
+  arrivée sur l'accueil au démarrage. Bout de liste silencieux. Interrupteurs et curseurs : par déduction, pas relevés.
+  Ces sons (et ceux de `sounds-pack/PS5_2.0/`) appartiennent à Sony Interactive Entertainment : ils ne sont pas couverts par la
+  licence MIT du dépôt.
+  Vos propres sons : mêmes noms (`nav`, `enter`, `back`, `prompt`, `promptok`, `options`, `ccon`, `ccoff`, `kbdopen`, `kbdnav`,
+  `kbdclose`, `notif`, `trophy`, `home` ; .flac, .wav, .ogg ou .mp3) dans un dossier, puis
+  `python3 -I ps5-sounds.py --reel <dossier>` et réinstaller le plugin.
 - **Plugin « PS5 Nav »** : rend « Jouer » et « … » réellement utilisables à la manette
   (Bas sur un jeu = Jouer, Droite = « … », A = lancer / ouvrir la page, Haut ou B = revenir à la rangée).
 - **Réactivité** : le thème n'utilise plus de sélecteurs `:has()` (leur seule présence ralentissait chaque déplacement
   d'environ 100 ms dans Big Picture). Le plugin PS5 Nav pose à la place des attributs (`data-ps5-app`, `data-ps5-idx`…)
   lus par `src/focus-fast.css` et `src/logos.css`. Option CSS Loader « Moteur de l'accueil » : Rapide (plugin PS5 Nav, défaut)
   / Sans plugin (lent, ancienne version en `:has()` : `focus-has.css`, `logos-has.css`). `focus-fast.css` est généré
-  par `ps5-focus-css.py` depuis `focus-has.css`. Sons : WAV sans silence de tête, décodage mis en cache par le plugin.
+  par `ps5-focus-css.py` depuis `focus-has.css`. Sons : décodés une seule fois, au chargement du plugin.
   Le plugin supprime aussi l'animation de défilement du carrousel de l'accueil : Steam ne déplaçait la sélection
   qu'à la fin de cette animation (~150 ms). Mesuré (Event Timing, appui -> image affichée) : ~270 ms -> ~80 ms.
 - **Fond calé sur la PS5** (plugin, `src/bg.css`), mesuré image par image sur la même vidéo officielle : au changement de jeu,
@@ -150,4 +151,4 @@ Supprimer `~/homebrew/themes/PS5 Home` (ou désactiver le thème dans CSS Loader
 - `tools/cef-eval.py` : petit client CDP (évaluer du JS dans Steam, captures `--shot=fichier.png`, touches `--key=Down`).
 - `DESIGN.md` : la cible visuelle.
 
-Licence : MIT (voir `LICENSE`, sauf le logo GTA VI).
+Licence : MIT (voir `LICENSE`, sauf le logo GTA VI et les sons de `sounds-pack/`, qui appartiennent à leurs propriétaires).

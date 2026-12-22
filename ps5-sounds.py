@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Sons d'interface ORIGINAUX dans l'esprit de la PS5 (courts, feutrés, cristallins), synthétisés ici :
+"""--reel DOSSIER (utilisé par le plugin) : intègre un dossier de sons nommés par action. Sinon (ancien mode, noms de Steam) :
+sons d'interface ORIGINAUX dans l'esprit de la PS5 (courts, feutrés, cristallins), synthétisés ici :
 aucun son de Sony n'est copié. Écrit sounds/<nom Steam>.wav (pour écouter) et les intègre au plugin
 PS5 Nav (bloc « sons » de plugin/PS5-Nav/dist/index.js), qui remplace les sons de Steam par ceux-ci.
 
@@ -17,8 +18,23 @@ ap = argparse.ArgumentParser()
 ap.add_argument("vol", nargs="?", type=float, default=0.85)
 ap.add_argument("--pack")
 ap.add_argument("--out")
+ap.add_argument("--reel", help="dossier de sons nommés par action (nav, enter, back, prompt, promptok, options, ccon, ccoff, kbdopen, kbdclose, kbdnav, notif, trophy, home), déjà au bon volume : intégrés tels quels")
 ARGS = ap.parse_args()
 VOL = ARGS.vol
+ACTIONS = ["nav", "enter", "back", "prompt", "promptok", "options", "ccon", "ccoff", "kbdopen", "kbdclose", "kbdnav", "notif", "trophy", "home"]
+if ARGS.reel:
+    out = []
+    for a in ACTIONS:
+        f = next((os.path.join(ARGS.reel, a + e) for e in (".flac", ".wav", ".ogg", ".mp3") if os.path.exists(os.path.join(ARGS.reel, a + e))), None)
+        if not f:
+            print("absent :", a); continue
+        out.append(f'  "{a}": ["audio/{os.path.splitext(f)[1][1:]}", "{base64.b64encode(open(f, "rb").read()).decode()}"],\n')
+    block = "// <sons> GÉNÉRÉ par ps5-sounds.py --reel : ne pas modifier à la main\nconst PS5_SOUNDS = {\n" + "".join(out) + "};\n// </sons>"
+    idx = ARGS.out or os.path.join(HERE, "plugin", "PS5-Nav", "dist", "index.js")
+    js = open(idx, encoding="utf-8").read()
+    js = re.sub(r"// <sons>.*?// </sons>", lambda m: block, js, flags=re.S)
+    open(idx, "w", encoding="utf-8").write(js)
+    print(f"{len(out)} sons intégrés à {idx} ({len(block) // 1024} Kio)"); sys.exit()
 rnd = random.Random(7)
 
 
