@@ -5,7 +5,7 @@ html[data-ps5-hub="1"] .ps5-hub .hp1, html[data-ps5-hub="2"] .ps5-hub .hp2 { opa
 /* discrètes tant qu'on n'est pas descendu dessus (Bas) */
 html[data-ps5-hubin][data-ps5-hub="1"] .ps5-hub .hp1, html[data-ps5-hubin][data-ps5-hub="2"] .ps5-hub .hp2 { opacity: 1; }
 html[data-ps5-hubin] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer { opacity: .5; }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer { transition: transform .3s cubic-bezier(.16,1,.3,1), opacity .26s; }
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer { transition: transform var(--ps5-move) var(--ps5-ease), opacity .26s; }
 .ps5-hub .hp > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
 .ps5-hub .hc { box-sizing: border-box; position: relative; border-radius: 8px; background: rgba(17,18,22,.3); transition: background-color .26s; padding: 13px 18px 16px; overflow: hidden; }
 html[data-ps5-hubin] .ps5-hub .hc { background-color: rgba(17,18,22,.86); }

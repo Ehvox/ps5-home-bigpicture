@@ -6,6 +6,9 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
 - **Accueil épuré** : rangée d'icônes carrées en haut, la sélectionnée agrandie avec son nom à droite,
   illustration du jeu en plein écran, logo + accroche du jeu, boutons « Jouer » (ou « Installer ») et « … »,
   onglets / soldes / nouveautés de Steam masqués (option du thème).
+- **Icônes et sélection calées sur la PS5** : tailles, écarts, arrondis, vitesse, contour à reflet tournant, lueur diagonale et
+  fondu du nom, mesurés image par image sur la vidéo officielle « First Look at the PlayStation 5 User Experience »
+  (valeurs en tête de `src/focusfx.css` ; le contour animé et la lueur demandent le plugin).
 - **Page d'un jeu** : les infos Steam (Activité, Contenu perso, Communauté, Informations) habillées façon PS5 :
   illustration fixe qui se floute en descendant, cartes en verre sombre, onglets texte, boutons pilule.
 - **Particules** (façon PS4 / PS3) : points lumineux et taches floues qui dérivent lentement sur le fond de l'accueil.

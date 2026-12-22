@@ -3,12 +3,18 @@
    Jetons {{X}} / {{X@Y}} / {{#hash}} : voir ps5-theme-build.py. */
 
 :root {
-  --ps5-tile: 86px;          /* tuile normale (PS5 : ~105 px sur 1858) */
-  --ps5-tile-sel: 140px;     /* tuile sélectionnée */
-  --ps5-gap: 8px;
-  --ps5-radius: 10px;
-  --ps5-row-top: 39px;       /* haut de la rangée sous la barre du haut */
-  --ps5-hero-left: 137px;    /* logo, texte et boutons alignés sur la tuile sélectionnée */
+  /* tailles relevées sur la vidéo officielle de l'accueil PS5 (px 1080p / 1,28), voir focusfx.css */
+  --ps5-tile: 82.8125px;     /* icône : 106 px */
+  --ps5-tile-sel: 131.25px;  /* icône sélectionnée : 168 px */
+  --ps5-gap: 6.25px;         /* écart : 8 px, doublé autour de la sélectionnée */
+  --ps5-radius: 10.94px;     /* arrondi : 14 px */
+  --ps5-radius-sel: 18.75px; /* arrondi de la sélectionnée : 24 px */
+  --ps5-row-top: 40.47px;    /* haut de la rangée sous la barre du haut */
+  --ps5-tile-y: 98.44px;     /* le même, depuis le haut de l'écran : 126 px */
+  --ps5-row-x: -2.93px;      /* cale la rangée pour que l'icône sélectionnée soit toujours à 172 px du bord */
+  --ps5-hero-left: 134.375px; /* logo, texte et boutons alignés sur l'icône sélectionnée */
+  --ps5-ease: cubic-bezier(.29,.86,.38,.97);   /* courbe ajustée sur la vidéo (écart max 0,3 %) */
+  --ps5-move: .161s;
   --ps5-font: "Noto Sans", "Motiva Sans", Arial, sans-serif;
 }
 
@@ -22,7 +28,7 @@
   align-items: center;
   transition: transform .3s cubic-bezier(.16,1,.3,1);
 }
-html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translateY(26px); }   /* accueil : barre plus basse ; ailleurs les pages commencent à 40 px */
+html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translateY(29.2px); }   /* accueil : barre plus basse ; ailleurs les pages commencent à 40 px */
 .{{BasicHome}} .FlexGrowUniversalSearch::after {
   order: -1;
   position: static !important;
@@ -33,7 +39,7 @@ html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translat
   margin-right: auto;
   flex: 0 0 auto !important;
   max-height: none !important;
-  font: 500 26px/1 var(--ps5-font);
+  font: 600 26px/1 var(--ps5-font);
   letter-spacing: 0.2px;
   white-space: pre;
   color: #fff;
@@ -53,11 +59,11 @@ html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translat
   background: rgba(255,255,255,.12) !important;
 }
 .{{BasicHome}} .FlexGrowUniversalSearch > div:first-child:not(:focus-within) input { opacity: 0; }
-.{{BasicHome}} .FlexGrowUniversalSearch > div:first-child:not(:focus-within) > svg:last-child { right: 8px !important; left: auto !important; width: 24px !important; height: 24px !important; top: 50% !important; margin: -12px 0 0 !important; }
+.{{BasicHome}} .FlexGrowUniversalSearch > div:first-child:not(:focus-within) > svg:last-child { right: 8px !important; left: auto !important; width: 27px !important; height: 27px !important; top: 50% !important; margin: -13.5px 0 0 !important; }
 /* icônes : une case de 82 px chacune */
 .{{BasicHome}} .FlexGrowUniversalSearch > .{{#D0YaFv54SdQ-}} { box-sizing: border-box; min-width: 82px; padding: 0 !important; margin: 0 !important; justify-content: center; align-items: center; }
 /* roue dentée à la place du globe : ouvre les Paramètres (PS5 Nav) */
-.{{BasicHome}} .FlexGrowUniversalSearch > .{{#_6wYSYVl65Jg-}} > svg { width: 28px !important; height: 28px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54A.48.48 0 0 0 13.92 2.4h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61zM12 15.4a3.4 3.4 0 1 1 0-6.8 3.4 3.4 0 0 1 0 6.8z'/%3E%3C/svg%3E") !important; background-size: 28px !important; background-repeat: no-repeat !important; background-position: center !important; }
+.{{BasicHome}} .FlexGrowUniversalSearch > .{{#_6wYSYVl65Jg-}} > svg { width: 31px !important; height: 31px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54A.48.48 0 0 0 13.92 2.4h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61zM12 15.4a3.4 3.4 0 1 1 0-6.8 3.4 3.4 0 0 1 0 6.8z'/%3E%3C/svg%3E") !important; background-size: 28px !important; background-repeat: no-repeat !important; background-position: center !important; }
 .{{BasicHome}} .FlexGrowUniversalSearch > .{{#_6wYSYVl65Jg-}} > svg > * { display: none; }
 /* avatar et pastille d'état */
 .{{BasicHome}} .FlexGrowUniversalSearch .{{#_1sxQzJMAGQg-}} { position: relative; width: 33px !important; height: 33px !important; }
@@ -70,7 +76,8 @@ html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translat
 /* l'heure en dernier */
 .{{BasicHome}} .FlexGrowUniversalSearch > .{{#JB0I-4VGcik-}} {
   order: 10;
-  font: 300 26px/1 var(--ps5-font);
+  font: 300 27px/1 var(--ps5-font);
+  letter-spacing: .8px;
   color: #fff;
   padding: 0 0 0 51px !important;
   margin: 0 !important;
@@ -157,8 +164,8 @@ html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translat
   margin: 0 !important;
   top: 0 !important;
   overflow: visible !important;
-  transform: translateX(0);   /* 1er rang = tuile Accueil (::before de la rangée) */
-  transition: transform .3s cubic-bezier(.16,1,.3,1);
+  transform: translateX(var(--ps5-row-x));   /* 1er rang = tuile Accueil (::before de la rangée) */
+  transition: transform var(--ps5-move) var(--ps5-ease);
 }
 .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div {
   position: relative !important;
@@ -167,11 +174,12 @@ html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translat
   width: var(--ps5-tile) !important;
   height: var(--ps5-tile) !important;
   flex: 0 0 auto;
-  transition: width .26s cubic-bezier(.16,1,.3,1), height .26s cubic-bezier(.16,1,.3,1), opacity .16s;
+  transition: width var(--ps5-move) var(--ps5-ease), height var(--ps5-move) var(--ps5-ease), margin var(--ps5-move) var(--ps5-ease);
 }
 .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) {
   width: var(--ps5-tile-sel) !important;
   height: var(--ps5-tile-sel) !important;
+  margin: 0 var(--ps5-gap);
 }
 /* la tuile sélectionnée reste en 2e position, tuiles passées masquées : focus-fast.css (plugin) ou focus-has.css */
 
@@ -192,8 +200,9 @@ html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translat
   border-radius: var(--ps5-radius);
   overflow: hidden;
   transform: none !important;
-  box-shadow: 0 2px 8px rgba(0,0,0,.4);
-  background: #1b1b22;
+  box-shadow: none;
+  transition: border-radius var(--ps5-move) var(--ps5-ease) !important;
+  background: #0b0c11;
 }
 .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}} > div:first-child,
 .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}} img {
@@ -205,15 +214,20 @@ html[data-ps5-top] .{{BasicHome}} .FlexGrowUniversalSearch { transform: translat
   object-fit: cover !important;
   object-position: center top;   /* les jaquettes portrait ont leur titre en haut */
 }
-/* liseré blanc fin + léger halo de la tuile sélectionnée (remplace le cadre de Steam) */
+/* contour de secours sans plugin (avec PS5 Nav : focusfx.css) */
 .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}}.gpfocus,
 .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{LibraryItemBox}} {
-  box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 0 18px 3px rgba(255,255,255,.22), 0 6px 18px rgba(0,0,0,.55);
-  outline: none !important;
+  border-radius: var(--ps5-radius-sel);
+  box-shadow: none;
+  outline: 2.34px solid rgba(214,206,218,.75) !important;
+  outline-offset: 2.34px;
 }
 .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}}::before,
 .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}}::after { display: none !important; }
 .{{BasicHome}} .{{CarouselCapsuleBackgroundGlow}} { display: none !important; }
+
+/* badge de compatibilité (clavier / manette, vérifié) que Steam ajoute sur la tuile sélectionnée : visible sur la page du jeu */
+.{{BasicHome}} .{{BasicGameCarousel}} .{{#_42qC-aV-Q5I-}} { display: none !important; }
 
 /* nom du jeu : sous les tuiles suivantes, juste à droite de la sélectionnée (comme la PS5) */
 .{{BasicHome}} .{{CarouselGameLabelWrapper}} {
@@ -357,9 +371,7 @@ html.ps5nav-more .{{BasicHome}} .{{BasicGameCarousel}}::after {
   transform: scale(1.04);
   box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 0 18px 2px rgba(255,255,255,.3);
 }
-html:is(.ps5nav-play, .ps5nav-more) .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}} {
-  box-shadow: 0 2px 8px rgba(0,0,0,.4) !important;
-}
+html:is(.ps5nav-play, .ps5nav-more) .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}} { outline: none !important; }
 
 /* ---------- barre du haut : sélection façon PS5 (anneau rond), pas le rectangle blanc de Steam ---------- */
 .{{BasicHome}} .FlexGrowUniversalSearch .{{#b2KPbm3TAf0-}},
@@ -384,13 +396,16 @@ html:is(.ps5nav-play, .ps5nav-more) .{{BasicHome}} .{{BasicGameCarousel}} .{{Lib
   color: transparent !important;
   border-radius: var(--ps5-radius);
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='15' height='15' rx='3'/%3E%3Crect x='27' y='6' width='15' height='15' rx='3'/%3E%3Crect x='6' y='27' width='15' height='15' rx='3'/%3E%3Cpath d='M34.5 27.5v14M27.5 34.5h14'/%3E%3C/svg%3E") no-repeat center / 44%,
-    linear-gradient(145deg, rgba(74,78,92,.82), rgba(30,32,42,.88)) !important;
-  box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.1);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='15' height='15' rx='3'/%3E%3Crect x='27' y='6' width='15' height='15' rx='3'/%3E%3Crect x='6' y='27' width='15' height='15' rx='3'/%3E%3Cpath d='M34.5 27.5v14M27.5 34.5h14'/%3E%3C/svg%3E") no-repeat center / 58%,
+    linear-gradient(150deg, rgba(8,9,13,.86), rgba(22,24,32,.8)) !important;
+  box-shadow: none;
   outline: none !important;
+  transition: border-radius var(--ps5-move) var(--ps5-ease);
 }
 .{{BasicHome}} .{{BasicGameCarousel}} [data-id="GoToLibrary"]:is(.gpfocuswithin, :focus-within) .{{TextBoxCarouselContents}} {
-  box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 0 18px 3px rgba(255,255,255,.22), 0 6px 18px rgba(0,0,0,.55);
+  border-radius: var(--ps5-radius-sel);
+  outline: 2.34px solid rgba(214,206,218,.75) !important;
+  outline-offset: 2.34px;
 }
 .{{BasicHome}} .{{BasicGameCarousel}} [data-id="GoToLibrary"] .{{TextBoxCarouselContents}}::before,
 .{{BasicHome}} .{{BasicGameCarousel}} [data-id="GoToLibrary"] .{{TextBoxCarouselContents}}::after { display: none !important; }
@@ -412,41 +427,26 @@ html[data-ps5-lib] .{{#bXqaBMkoZYQ-}} { outline: none !important; }
   height: var(--ps5-tile);
   border-radius: var(--ps5-radius);
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 22.5 24 8l17 14.5'/%3E%3Cpath d='M11.5 19v20.5h25V19'/%3E%3Cpath d='M19.5 39.5V28h9v11.5'/%3E%3C/svg%3E") no-repeat center / 48%,
-    linear-gradient(145deg, rgba(74,78,92,.82), rgba(30,32,42,.88));
-  box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.1);
-  transition: width .26s cubic-bezier(.16,1,.3,1), height .26s cubic-bezier(.16,1,.3,1);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 22.5 24 8l17 14.5'/%3E%3Cpath d='M11.5 19v20.5h25V19'/%3E%3Cpath d='M19.5 39.5V28h9v11.5'/%3E%3C/svg%3E") no-repeat center / 61%,
+    linear-gradient(150deg, rgba(8,9,13,.86), rgba(22,24,32,.8));
+  transition: width var(--ps5-move) var(--ps5-ease), height var(--ps5-move) var(--ps5-ease), margin var(--ps5-move) var(--ps5-ease), border-radius var(--ps5-move) var(--ps5-ease);
 }
 .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer::after {
   order: -1;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 8h18v12a9 9 0 0 1-18 0z'/%3E%3Cpath d='M15 12H8c0 7 2.5 10.5 7.6 11M33 12h7c0 7-2.5 10.5-7.6 11'/%3E%3Cpath d='M24 29v6M16.5 40c0-3.5 3-5 7.5-5s7.5 1.5 7.5 5z'/%3E%3C/svg%3E") no-repeat center / 48%,
-    linear-gradient(145deg, rgba(74,78,92,.82), rgba(30,32,42,.88));
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 8h18v12a9 9 0 0 1-18 0z'/%3E%3Cpath d='M15 12H8c0 7 2.5 10.5 7.6 11M33 12h7c0 7-2.5 10.5-7.6 11'/%3E%3Cpath d='M24 29v6M16.5 40c0-3.5 3-5 7.5-5s7.5 1.5 7.5 5z'/%3E%3C/svg%3E") no-repeat center / 61%,
+    linear-gradient(150deg, rgba(8,9,13,.86), rgba(22,24,32,.8));
 }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer[data-ps5-idx]::before,
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer[data-ps5-idx]:not([data-ps5-idx="1"])::after { opacity: 0; }
 html[data-ps5-home="1"] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer::before,
 html[data-ps5-home="2"] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer::after {
   width: var(--ps5-tile-sel);
   height: var(--ps5-tile-sel);
-  box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 0 18px 3px rgba(255,255,255,.22), 0 6px 18px rgba(0,0,0,.55);
+  margin: 0 var(--ps5-gap);
+  border-radius: var(--ps5-radius-sel);
 }
-/* nom de la tuile : porté par le 1er jeu, dont la position est fixe tant qu'une des deux tuiles est sélectionnée */
-html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:first-child::after {
-  content: "Accueil";
-  position: absolute;
-  left: calc(4px - var(--ps5-tile) - var(--ps5-gap));
-  top: calc(var(--ps5-tile) + 10px);
-  font: 300 23px/1.25 var(--ps5-font);
-  letter-spacing: .2px;
-  white-space: nowrap;
-  color: #fff;
-  text-shadow: 0 1px 6px rgba(0,0,0,.55);
-}
-html[data-ps5-home="2"] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:first-child::after { content: "Succès"; left: 4px; }
 /* le focus de Steam est sur le 1er jeu : on le dessine comme une tuile normale */
-html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) { width: var(--ps5-tile) !important; height: var(--ps5-tile) !important; }
-html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{LibraryItemBox}} { box-shadow: 0 2px 8px rgba(0,0,0,.4) !important; }
+html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) { width: var(--ps5-tile) !important; height: var(--ps5-tile) !important; margin: 0; }
+html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{LibraryItemBox}} { border-radius: var(--ps5-radius); outline: none !important; }
 html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{CarouselGameLabelWrapper}} { opacity: 0 !important; }
 html[data-ps5-home] .{{#bXqaBMkoZYQ-}} { outline: none !important; }
 

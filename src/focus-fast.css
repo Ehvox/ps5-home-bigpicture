@@ -3,14 +3,13 @@
      html[data-ps5-app]      identifiant (appid ou image perso) du jeu sélectionné dans le carrousel
      html[data-ps5-uninst]   le jeu sélectionné n'est pas installé
      carrousel[data-ps5-idx] rang (1, 2, …) de la tuile sélectionnée, et sa variable --ps5-shift (décalage en tuiles)
-     tuile[data-ps5-past]    tuile passée au-delà de la précédente (masquée) ; tuile[data-ps5-tile] / TopCapsule[data-ps5-cap]
+     carrousel[data-ps5-row] décalage posé ; tuile[data-ps5-tile] / TopCapsule[data-ps5-cap]
      [data-ps5-hide]         parent du bloc des offres spéciales (onglet Nouveautés)
    GÉNÉRÉ par ps5-focus-css.py depuis focus-has.css : ne pas modifier à la main. */
 
-/* la tuile sélectionnée reste en 2e position (la précédente visible à gauche, comme sur PS5) ; tuiles passées masquées */
+/* la tuile sélectionnée reste en 2e position (la précédente et le bord de celle d'avant visibles à gauche, comme sur PS5) */
 @property --ps5-shift { syntax: '<number>'; inherits: false; initial-value: 0; }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer[data-ps5-idx] { transform: translateX(calc(-1 * var(--ps5-shift, 0) * (var(--ps5-tile) + var(--ps5-gap)))); }
-.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div[data-ps5-past] { opacity: 0; }
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer[data-ps5-row] { transform: translateX(calc(var(--ps5-row-x) - var(--ps5-shift, 0) * (var(--ps5-tile) + var(--ps5-gap)))); }
 
 /* GTA VI : badge « STEAM LINK » sur la version streaming */
 .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div[data-ps5-tile~="3630216619"] .{{LibraryItemBox}}::after {
