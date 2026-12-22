@@ -20,6 +20,7 @@ if [ "${1:-}" = "--revert" ]; then
 else
   [ -f "$SRC/dist/index.js" ] || { echo "source absente : $SRC"; exit 1; }
   rm -rf "$DST"; cp -r "$SRC" "$DST"
+  sed -i "s#^const HOME = '[^']*'#const HOME = '$H'#" "$DST/dist/index.js"
   # main.py tourne en root (mode veille CPU/GPU de la BC-250) : il doit appartenir à root, sinon l'utilisateur
   # pourrait le modifier et exécuter n'importe quoi en root. Seule l'interface (dist/) reste à l'utilisateur.
   chown -R root:root "$DST"; chmod 755 "$DST"; chmod 644 "$DST/main.py" "$DST/plugin.json" "$DST/package.json"

@@ -20,7 +20,7 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
 - **Accueil, façon hub de bienvenue** (plugin) : sous la rangée, des cartes. Sur Accueil : reprendre le dernier jeu,
   téléchargement en cours, amis en ligne et, avec une source de mesures locale (voir « Cartes de mesures »), BC-250 (CPU, GPU,
   mémoire), stockage et manette. Sur Succès : trophées, derniers débloqués, bientôt débloqués. Discrètes (47 %) tant qu'on reste sur la rangée, pleines dès qu'on descend dessus
-  avec Bas ; A ouvre ce que montre la carte (la carte BC-250 se survole mais n'ouvre rien).
+  avec Bas ; ✕ ouvre ce que montre la carte (la carte BC-250 se survole mais n'ouvre rien).
 - **Succès** (plugin) : tuile à côté d'Accueil et page `/ps5-succes` : succès des jeux Steam et trophées des jeux
   [KytyPS5-Native](https://github.com/superkeka/KytyPS5-Native), avec une page par jeu et une carte d'avancement sous chaque jeu.
   Steam n'a pas de grades : ils sont déduits de la part de joueurs qui ont débloqué le succès (moins de 5 % platine,
@@ -44,7 +44,7 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   `kbdclose`, `notif`, `trophy`, `home` ; .flac, .wav, .ogg ou .mp3) dans un dossier, puis
   `python3 -I ps5-sounds.py --reel <dossier>` et réinstaller le plugin.
 - **Plugin « PS5 Nav »** : rend « Jouer » et « … » réellement utilisables à la manette
-  (Bas sur un jeu = Jouer, Droite = « … », A = lancer / ouvrir la page, Haut ou B = revenir à la rangée).
+  (Bas sur un jeu = Jouer, Droite = « … », ✕ = lancer / ouvrir la page, Haut ou ○ = revenir à la rangée).
 - **Réactivité** : le thème n'utilise plus de sélecteurs `:has()` (leur seule présence ralentissait chaque déplacement
   d'environ 100 ms dans Big Picture). Le plugin PS5 Nav pose à la place des attributs (`data-ps5-app`, `data-ps5-idx`…)
   lus par `src/focus-fast.css` et `src/logos.css`. Option CSS Loader « Moteur de l'accueil » : Rapide (plugin PS5 Nav, défaut)
@@ -59,13 +59,27 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   sur PS5) et les particules restent visibles sur les jeux. Estimés, faute de mesure : le voile du tiers gauche et du bas, et le
   sens du fondu vers la droite (symétrique de celui vers la gauche). Délais : `BG_WAIT` et `INFO_WAIT` dans `plugin-src/ps5nav.js`.
   Illustrations : version haute définition du CDN de Steam (1240 px de haut) si elle existe, sinon celle de Steam.
-- **Choix de l'arrière-plan de chaque jeu** (plugin) : sur un jeu, Bas puis deux fois Droite jusqu'au bouton image, ✕ ouvre une rangée
+- **Choix de l'arrière-plan de chaque jeu** (plugin) : dans la page du jeu (« … »), bouton « Arrière-plan » ; ✕ ouvre une rangée
   de vignettes avec aperçu en direct ; ✕ garde, ○ annule, « D'origine » remet l'illustration de base. Images proposées : les vôtres,
   `<appid>_bg1.jpg` … `_bg12.jpg` (ou `.png`, numéros qui se suivent, 1920x1080 conseillé) dans le dossier des illustrations perso de Steam
   (`~/.local/share/Steam/userdata/<id>/config/grid/`), puis les captures du Magasin pour les jeux Steam. Rien n'est stocké dans ce dépôt.
-- **L1 / R1** (plugin) : jeu précédent / suivant sans remonter à la rangée, depuis « Jouer », « … », le bouton image ou la
-  carte trophées ; on reste sur le même bouton.
-- **Carte trophées cliquable** (plugin) : Droite après le bouton image la sélectionne, ✕ (ou un clic) ouvre les trophées du jeu,
+- **Musique** (plugin) : musique d'ambiance sur l'accueil ; sur un jeu, extrait de 30 s de sa bande originale, trouvé par la recherche
+  publique d'Apple, environ une demi-seconde après l'arrivée sur la tuile (rien ne se lance en défilement rapide ; sans résultat sûr, l'ambiance
+  continue). Bouton « Musique » dans la page du jeu : ambiance ou un autre morceau, avec écoute. Coupée au lancement d'un jeu. Réglage dans
+  le centre de contrôle : ambiance et jeux / ambiance seule / coupée.
+- **Centre de contrôle** (plugin, `src/centre.css`) : le bouton PS ouvre des cartes (jeu en cours, trophées, téléchargement, contacts,
+  musique) et une rangée d'icônes en bas : accueil, jeux récents, bibliothèque, magasin, contacts, notifications, téléchargements,
+  captures, musique, son, manette, accès rapide, paramètres, marche/arrêt. Fermer un jeu, éteindre et redémarrer demandent un 2e appui.
+  « Mettre en veille » n'y est pas : la BC-250 ne se réveille pas.
+- **Onglet Médias** (plugin, `src/media.css`) : Haut depuis la rangée, puis Droite. Une affiche, les services, les titres populaires du
+  moment, et une page par service. Voir « Médias ».
+- **Lumière de la manette** (plugin + `ps5-led.py`, DualSense et DualShock 4) : 2 à 4 couleurs dominantes de l'illustration du jeu
+  sélectionné, en fondu ; couleur du service dans Médias ; bleu ailleurs. Une fois le jeu lancé : 14 s, puis la barre est laissée au jeu.
+- **Écran de lancement** (plugin, `src/launch.css`) : illustration et logo du jeu à la place du logo Steam.
+- **L1 / R1** (plugin) : jeu précédent / suivant sans remonter à la rangée, depuis « Jouer », « … » ou la carte trophées ; on reste
+  sur le même bouton. Maintenus : défilement rapide.
+- **○** (plugin) : ramène à la tuile Accueil.
+- **Carte trophées cliquable** (plugin) : Droite après « … » la sélectionne, ✕ (ou un clic) ouvre les trophées du jeu,
   ○ revient au même jeu.
 - **Cartes d'Accueil et Succès** : dégradé mesuré sur l'image officielle du menu principal PS5, ici à 50 % d'opacité (`src/hub.css`).
 - **Menu du bouton PS** : menu principal de Steam en carte PS5 (pseudo + pastille en ligne, rangées hautes, séparateurs,
@@ -76,7 +90,8 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   lieu de ~80) ; après 150 s sans action ou dès qu'un jeu tourne, retour aux réglages normaux (CPU `schedutil`, GPU
   350 MHz -> réglage enregistré par `bc250-gpu-freq-restore`). Ne fait rien sans l'outillage `/var/lib/bc250-control`.
 
-Aucune image ni police de Sony : seulement la mise en page (police libre Noto Sans).
+Aucune image ni police de Sony : seulement la mise en page (police libre Noto Sans). Les sons et la musique d'ambiance, eux, sont de Sony
+(voir la licence en bas).
 
 ## Prérequis
 - SteamOS (ou Linux) en Mode Jeu / Big Picture, avec Decky Loader et CSS Loader installés.
@@ -107,6 +122,48 @@ sudo bash install-ps5nav.sh --revert   # retire (BC-250 : remet aussi CPU schedu
 Le dossier du plugin appartient à root (sa partie Python tourne en root), seul `dist/` reste à l'utilisateur.
 `dist/index.js` est au format IIFE (chargé par eval par Decky, `package.json` sans `"type": "module"`).
 Source lisible : `plugin-src/ps5nav.js` (le plugin n'a pas d'étape de build : `plugin/PS5-Nav/dist/index.js`).
+
+## Médias, lumière de la manette (facultatif, sans sudo)
+```sh
+bash extras/install-extras.sh            # services + icônes, modèles de manette, lumière ; reconstruit le thème
+bash extras/install-extras.sh --revert
+```
+- **Services** : la liste est en tête de `ps5-medias.py` (une ligne par service), pensée pour la France. Le script télécharge leurs icônes ;
+  elles appartiennent aux éditeurs et ne sont pas dans ce dépôt (`medias/` est ignoré par git).
+- **Ouverture** : dans Google Chrome (Flatpak `com.google.Chrome`, à installer), en plein écran, avec un profil par service. Chaque service
+  devient un raccourci Steam masqué, créé au premier lancement : le bouton PS et la fermeture marchent comme pour un jeu.
+- **Manette** : modèles Steam Input pour DualSense seulement (`ps5-manette.py`). Une mise à jour de Steam peut les effacer : relancer le script.
+- **Lumière** : service utilisateur `bc250-ps5led`, à l'écoute sur 127.0.0.1:8251 et réservé à l'interface de Steam. Il écrit dans
+  `/sys/class/leds/*:rgb:indicator`, ce que SteamOS autorise sans root.
+
+### Applis Android TV (facultatif, sudo)
+Un site n'est pas fait pour une manette. Avec Waydroid et une image Android TV
+([WayDroid-ATV](https://github.com/WayDroid-ATV/waydroid-androidtv-builds)), une tuile de Médias ouvre directement l'appli Android TV, sans
+jamais montrer l'accueil d'Android.
+```sh
+bash android/install-androidtv.sh          # ~1,2 Go à télécharger, 9 Go libres dans /home ; « undo » retire tout
+```
+Ensuite, Médias > Play Store : se connecter et installer les applis. Leur tuile passe toute seule du site à l'appli ; une appli que le thème ne
+connaît pas reçoit une tuile avec son icône. `android/lancer.sh` démarre Android (~15 s à froid) et ferme tout quand on quitte l'appli avec ○.
+- Pour passer l'assistant de départ d'Android et le mettre en français, une appli étant ouverte :
+  ```sh
+  cd ~/.local/share/bc250-androidtv; R="python3 -I reglage.py"
+  $R ecrire global device_provisioned 1; $R ecrire secure user_setup_complete 1; $R ecrire secure tv_user_setup_complete 1
+  $R prop persist.sys.locale fr-FR
+  ```
+- « Appareil non certifié » dans le Play Store : `bash android/install-androidtv.sh id` (non testé).
+- Essayé avec YouTube, Prime Video, CANAL+, Molotov, Spotify et france.tv. Netflix n'était pas installé. Widevine est en L3 : attendre
+  une définition réduite (souvent 480p) sur les vidéos protégées.
+- Affiches : elles ouvrent la fiche du titre dans Prime Video et CANAL+, seulement l'appli ailleurs.
+- Écran prévu en 1920x1080 (`android/lancer.sh`).
+
+### Logo de démarrage (facultatif, sudo)
+`bash extras/bootlogo.sh` cache le logo SteamOS (paramètres noyau ajoutés par GRUB) ; `undo` le remet. Actif au redémarrage suivant.
+
+## Ce qui sort de la machine
+- Apple (`itunes.apple.com`) : le nom du jeu sélectionné et de ses voisins, pour trouver leur musique. Musique sur « Ambiance seule » ou coupée pour l'éviter.
+- JustWatch (`apis.justwatch.com`) : le code des services, une fois par jour, pour les titres populaires en France. Rien de personnel.
+- Steam : l'identifiant du jeu, pour les pourcentages de succès et les captures du Magasin.
 
 ## Succès et trophées
 - **Jeux Steam** : rien à régler. Les pourcentages viennent de l'API publique de Steam
@@ -151,4 +208,4 @@ Supprimer `~/homebrew/themes/PS5 Home` (ou désactiver le thème dans CSS Loader
 - `tools/cef-eval.py` : petit client CDP (évaluer du JS dans Steam, captures `--shot=fichier.png`, touches `--key=Down`).
 - `DESIGN.md` : la cible visuelle.
 
-Licence : MIT (voir `LICENSE`, sauf le logo GTA VI et les sons de `sounds-pack/`, qui appartiennent à leurs propriétaires).
+Licence : MIT (voir `LICENSE`, sauf le logo GTA VI et les sons de `sounds-pack/`, de `sons/` et ceux intégrés au plugin, qui appartiennent à leurs propriétaires).

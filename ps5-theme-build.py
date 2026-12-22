@@ -100,6 +100,10 @@ def main():
     # page « Succès » : liste des jeux Kyty + lien vers les trophées enregistrés (lus par PS5 Nav, jamais modifiés)
     if os.path.exists(os.path.join(HERE, "succes", "index.json")):
         shutil.copytree(os.path.join(HERE, "succes"), os.path.join(tmp, "succes"))   # index.json + noms et icônes (ps5-trophees.py)
+    if os.path.isdir(os.path.join(HERE, "medias")):
+        shutil.copytree(os.path.join(HERE, "medias"), os.path.join(tmp, "medias"))   # onglet Médias (ps5-medias.py)
+    if os.path.isdir(os.path.join(HERE, "sons")):
+        shutil.copytree(os.path.join(HERE, "sons"), os.path.join(tmp, "sons"))   # musique d'ambiance de l'accueil
         os.symlink(os.path.expanduser("~/.local/share/KytyPS5-Native/data/_Trophies"), os.path.join(tmp, "succes", "kyty"))
     shutil.rmtree(OUT, ignore_errors=True); os.rename(tmp, OUT)
     print("écrit :", OUT, sorted(os.listdir(OUT)))

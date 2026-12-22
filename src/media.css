@@ -1,0 +1,76 @@
+/* Onglets « Jeux | Médias » et rangée des services (éléments posés par PS5 Nav : .ps5-tabs, .ps5-med).
+   La console écrit l'onglet affiché en blanc et l'autre en gris ; l'onglet sélectionné reçoit un fond clair arrondi. */
+html[data-ps5-medz="bas"] .ps5-tabs, html[data-ps5-medz="bas"] .ps5-fx { opacity: 0; }
+.ps5-tabs { position: fixed; left: 52px; top: 26px; z-index: 6; display: none; font: 600 26px/1 var(--ps5-font); letter-spacing: .2px; }
+html[data-ps5-tab] .ps5-tabs { display: flex; }
+.ps5-tabs span { padding: 10px 20px 11px; border-radius: 24px; color: #fff; opacity: .5; font-weight: 400; transition: opacity .15s, background-color .15s; cursor: pointer; }
+.ps5-tabs span.on { opacity: 1; font-weight: 600; }
+.ps5-tabs span.hi { background-color: rgba(255,255,255,.18); box-shadow: 0 0 0 2px rgba(255,255,255,.82); }
+html[data-ps5-tab] .{{BasicHome}} .FlexGrowUniversalSearch::after { color: transparent; }
+html[data-ps5-fx].ps5nav-top .ps5-fx :is(.fr, .fg) { opacity: 0; }
+html[data-ps5-fx].ps5nav-top .ps5-fx b.on { opacity: .5; }
+
+.ps5-med { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; font-family: var(--ps5-font); }
+html[data-ps5-med][data-ps5-tab] .ps5-med { opacity: 1; visibility: visible; transition: opacity .25s; }
+html[data-ps5-med] .{{BasicHome}} .{{BasicGameCarousel}} { opacity: 0 !important; transition: opacity .15s; }
+.ps5-med .ps5-mglow { position: absolute; right: -200px; top: 60px; width: 1100px; height: 900px; background: radial-gradient(closest-side, var(--mc, #fff), transparent); opacity: .34; }
+.ps5-med .row { position: absolute; left: var(--ps5-hero-left); top: var(--ps5-tile-y); display: flex; gap: 7px; align-items: flex-start;
+  transform: translateX(calc(var(--ms, 0) * -1 * (var(--ps5-tile) + 7px))); transition: transform .3s cubic-bezier(.16,1,.3,1); }
+.ps5-med .mt { width: var(--ps5-tile); height: var(--ps5-tile); border-radius: var(--ps5-radius); background: #1b1c22 center / 106% no-repeat; pointer-events: auto; cursor: pointer;
+  transition: width .3s cubic-bezier(.16,1,.3,1), height .3s cubic-bezier(.16,1,.3,1); }
+.ps5-med .mt.on { width: var(--ps5-tile-sel); height: var(--ps5-tile-sel); border-radius: var(--ps5-radius-sel); }
+.ps5-med .mt.k { display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #3a3d47, #202229); color: #fff; }
+.ps5-med .mt.k svg { width: 52%; height: 52%; }
+/* contenu sous la rangée. Mesures de l'image officielle (page « TV et vidéo ») ramenées à 1500 px de large : grande affiche 1242 x 323 à
+   270 px du haut, logos 50 px de haut à 631, titre à 745, vignettes 292 x 165 à 776, pas de 25 px. */
+.ps5-med .mbg { position: absolute; inset: 0; }
+.ps5-med .mbg i { position: absolute; inset: 0; background: center 20% / cover no-repeat; }
+.ps5-med .mbg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,9,14,.62) 0%, rgba(8,9,14,.25) 34%, rgba(8,9,14,.62) 66%, rgba(8,9,14,.94) 100%), linear-gradient(90deg, rgba(8,9,14,.78) 0%, rgba(8,9,14,.35) 48%, transparent 75%); opacity: 0; transition: opacity .3s; }
+.ps5-med .mbg:not(:empty)::after { opacity: 1; }
+.ps5-med .mbg:not(:empty) + .ps5-mglow { opacity: 0; }
+.ps5-med .pan { position: absolute; inset: 0; color: #fff; transition: transform .4s cubic-bezier(.16,1,.3,1); }
+.ps5-tabs, .ps5-fx { transition: opacity .2s; }
+.ps5-med .row { transition: transform .3s cubic-bezier(.16,1,.3,1), opacity .2s; }
+.ps5-med[data-z="bas"] .pan { transform: translateY(-196px); }
+.ps5-med[data-z="bas"] .ban { opacity: .4; }
+.ps5-med[data-z="bas"] .row { opacity: 0; }
+html[data-ps5-medz] .ps5-fx :is(.fr, .fg) { opacity: 0 !important; }
+.ps5-med .ln { position: absolute; left: var(--ps5-hero-left); display: flex; width: max-content; transition: transform .35s cubic-bezier(.16,1,.3,1), opacity .3s; }
+.ps5-med [data-z] { box-sizing: border-box; pointer-events: auto; cursor: pointer; }
+.ps5-med .ban { top: 270px; gap: 19px; }
+.ps5-med .bn { position: relative; width: 1242px; height: 323px; border-radius: 6px; overflow: hidden; background: #15171d; opacity: .5; transition: opacity .3s; }
+.ps5-med .bn.sel { opacity: 1; }
+.ps5-med .bn > i { position: absolute; left: 0; top: 0; bottom: 0; right: 180px; background: center 22% / cover no-repeat; }
+.ps5-med .bn::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(6,7,12,.86) 0%, rgba(6,7,12,.5) 36%, transparent 60%); }
+.ps5-med .bn::after { content: ""; position: absolute; top: -30%; bottom: -30%; right: -60px; width: 330px; z-index: 1; border-radius: 50% 0 0 50% / 50%; background: linear-gradient(90deg, color-mix(in srgb, var(--bc) 62%, #000), color-mix(in srgb, var(--bc) 26%, #05060a) 45%); box-shadow: 0 0 0 5px color-mix(in srgb, var(--bc) 85%, #fff); }
+.ps5-med .bn h2 { position: absolute; z-index: 2; left: 46px; top: 50%; width: 560px; margin: 0; transform: translateY(-50%); font: 600 46px/1.12 var(--ps5-font); letter-spacing: -.5px; text-shadow: 0 2px 18px rgba(0,0,0,.6); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ps5-med .sv { position: absolute; z-index: 2; right: 0; top: 0; bottom: 0; width: 236px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ps5-med .sv u { width: 104px; height: 104px; margin-bottom: 22px; border-radius: 22px; background: center / cover no-repeat; }
+.ps5-med .sv span { font: 400 14px/18px var(--ps5-font); letter-spacing: 1.500px; text-transform: uppercase; opacity: .85; }
+.ps5-med .sv b { font: 600 20px/28px var(--ps5-font); }
+.ps5-med .pil { top: 631px; gap: 18px; }
+.ps5-med .pl { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 133px; height: 50px; padding: 0 16px 0 10px; border-radius: 4px; background: rgba(255,255,255,.1); }
+.ps5-med .pl i { width: 32px; height: 32px; border-radius: 7px; background: center / cover no-repeat; }
+.ps5-med .pl b { font: 600 16px/1 var(--ps5-font); white-space: nowrap; }
+.ps5-med h3 { position: absolute; left: var(--ps5-hero-left); top: 736px; margin: 0; font: 400 18px/24px var(--ps5-font); opacity: .9; }
+.ps5-med .crd { top: 776px; gap: 25px; }
+.ps5-med .cd { width: 292px; }
+.ps5-med .cd i { display: block; height: 165px; border-radius: 6px; background: #1b1d24 center 20% / cover no-repeat; }
+.ps5-med .cd b { display: block; margin-top: 11px; font: 600 16px/21px var(--ps5-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps5-med .cd span { font: 400 14px/20px var(--ps5-font); opacity: .7; }
+.ps5-med .bn.foc, .ps5-med .pl.foc, .ps5-med .cd.foc i, .ps5-med .ga.foc i { box-shadow: 0 0 0 3px #0b0d13, 0 0 0 5.500px #fff; }
+.ps5-med .pl.foc { background: rgba(255,255,255,.22); }
+/* un service */
+.ps5-med .mi { position: absolute; inset: 0; }
+.ps5-med .mi > :is(h1, p, em) { position: absolute; left: var(--ps5-hero-left); margin: 0; }
+.ps5-med h1 { top: 318px; font: 600 56px/1.1 var(--ps5-font); letter-spacing: -.5px; }
+.ps5-med .mi > p { top: 392px; font: 400 20px/1.3 var(--ps5-font); opacity: .85; }
+.ps5-med em { top: 446px; min-width: 262px; padding: 17px 28px; border-radius: 30px; text-align: center; font: 600 19px/1 var(--ps5-font); color: #fff; background: rgba(255,255,255,.2); transition: background-color .15s, color .15s; }
+.ps5-med em.foc { background: #fff; color: #0c0e14; box-shadow: 0 0 22px rgba(255,255,255,.35); }
+.ps5-med .app h3 { top: 568px; }
+.ps5-med .app .crd { top: 606px; }
+/* toutes les applications */
+.ps5-med .mgrid { position: absolute; left: var(--ps5-hero-left); top: 272px; display: grid; grid-template-columns: repeat(6, 188px); gap: 22px 22px; }
+.ps5-med .ga i { display: block; width: 112px; height: 112px; border-radius: 22px; background: #1b1d24 center / cover no-repeat; }
+.ps5-med .ga b { display: block; margin-top: 10px; font: 600 16px/21px var(--ps5-font); }
+.ps5-med .ga span { display: block; font: 400 12.500px/17px var(--ps5-font); opacity: .62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

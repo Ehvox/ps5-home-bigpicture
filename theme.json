@@ -1,6 +1,6 @@
 {
   "name": "PS5 Home",
-  "version": "v2.12",
+  "version": "v2.14",
   "author": "Ehvox",
   "target": "Home",
   "description": "Accueil, page d'un jeu, menus, amis, notifications et succès façon PS5 (construit par ps5-theme-build.py).",
@@ -47,6 +47,15 @@
     ],
     "mainmenu-sp.css": [
       "SP"
+    ],
+    "media.css": [
+      "SP"
+    ],
+    "launch.css": [
+      "SP"
+    ],
+    "centre.css": [
+      "MainMenu"
     ]
   },
   "patches": {

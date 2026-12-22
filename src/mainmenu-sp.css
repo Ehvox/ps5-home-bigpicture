@@ -3,3 +3,8 @@
 /* fond derrière le menu : moins sombre et moins flou (PS5 : l'interface reste bien visible) */
 .{{#_85W1mzCisHc-}}.{{#U-ZDWOhehX4-}} { background: rgba(0, 0, 0, 0.45) !important; }
 .{{#_85W1mzCisHc-}}.{{#halRySDxfH4-}} { backdrop-filter: blur(5px) !important; }
+/* centre de contrôle : la fenêtre du menu prend tout l'écran, l'interface ou le jeu reste visible derrière (voir centre.css) */
+html[data-ps5-cc] .{{#mV0XPo884B8-}} { position: absolute !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; }
+html[data-ps5-ccopen] .{{#_85W1mzCisHc-}}.{{#halRySDxfH4-}} { backdrop-filter: none !important; background: transparent !important; }
+.ps5-hub, .ps5-med .mi { transition: opacity .2s; }
+html[data-ps5-ccopen] :is(.ps5-hub, .ps5-med .mi) { opacity: 0 !important; }
