@@ -62,6 +62,10 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   de vignettes avec aperçu en direct ; ✕ garde, ○ annule, « D'origine » remet l'illustration de base. Images proposées : les vôtres,
   `<appid>_bg1.jpg` … `_bg12.jpg` (ou `.png`, numéros qui se suivent, 1920x1080 conseillé) dans le dossier des illustrations perso de Steam
   (`~/.local/share/Steam/userdata/<id>/config/grid/`), puis les captures du Magasin pour les jeux Steam. Rien n'est stocké dans ce dépôt.
+- **L1 / R1** (plugin) : jeu précédent / suivant sans remonter à la rangée, depuis « Jouer », « … », le bouton image ou la
+  carte trophées ; on reste sur le même bouton.
+- **Carte trophées cliquable** (plugin) : Droite après le bouton image la sélectionne, ✕ (ou un clic) ouvre les trophées du jeu,
+  ○ revient au même jeu.
 - **Cartes d'Accueil et Succès** : dégradé mesuré sur l'image officielle du menu principal PS5, ici à 50 % d'opacité (`src/hub.css`).
 - **Menu du bouton PS** : menu principal de Steam en carte PS5 (pseudo + pastille en ligne, rangées hautes, séparateurs,
   contour blanc sur la sélection, icônes dessinées pour le thème). `src/mainmenu.css` (fenêtre « MainMenu ») ;

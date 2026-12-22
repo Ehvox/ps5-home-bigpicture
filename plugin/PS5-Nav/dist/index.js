@@ -174,12 +174,13 @@ function ps5navInstall(win, log) {
   let lastTileFocusable = null;
   const UP = 9, DOWN = 10, LEFT = 11, RIGHT = 12;
   let state = 0, tile = null;
-  const set = (s, t) => {
+  const set = (s, t, quiet) => {
     state = s; tile = s ? t : null;
-    if (s) infoShow();
+    if (s && !quiet) infoShow();
     doc.documentElement.classList.toggle('ps5nav-play', s === 1);
     doc.documentElement.classList.toggle('ps5nav-more', s === 2);
     doc.documentElement.classList.toggle('ps5nav-bg', s === 3);
+    doc.documentElement.classList.toggle('ps5nav-tro', s === 4);   // carte trophées
   };
   const homeTile = el => {
     const t = el && el.closest && el.closest('.ReactVirtualized__Grid__innerScrollContainer > div');
@@ -231,12 +232,38 @@ function ps5navInstall(win, log) {
     else if (state === 2 && b === LEFT) set(1, t);
     else if (state === 2 && b === RIGHT) set(3, t);
     else if (state === 3 && b === LEFT) set(2, t);
+    else if (state === 3 && b === RIGHT) { if (cardShown()) set(4, t); }
+    else if (state === 4 && b === LEFT) set(3, t);
+  };
+  // L1 / R1 : jeu précédent / suivant (Accueil et Succès compris), depuis la rangée mais aussi depuis « Jouer », « … », le bouton
+  // image et les cartes, sans remonter. Depuis un bouton, on reste sur le même bouton du nouveau jeu. Sans effet dans le choix du fond.
+  let stay = 0, stayOn = 0;
+  const onBumper = e => {
+    const b = e.detail && e.detail.button; if (b !== 5 && b !== 6) return;
+    const from = homeTile(e.target); if (!from) return;
+    block(e);                                   // sinon Steam changerait d'onglet derrière le thème
+    if (e.type !== 'vgp_onbuttondown' || pick) return;
+    const s0 = state; if (s0) { stay = Date.now(); stayOn = s0; }
+    const keep = Date.now() - stay < 200;       // le focus de Steam peut arriver un peu après l'appui
+    if (hubIn) setIn(false);
+    state = 0;
+    try { FocusNavController.DispatchVirtualButtonClick(b === 6 ? RIGHT : LEFT, e.target, e.detail.source); } catch (err) { console.warn('[PS5 Nav] L1/R1', err); }
+    const land = last => {
+      if (state || pick) return;
+      const t = homeTile(doc.querySelector('.gpfocus'));
+      if (t && t !== from && !homeSel && t.getAttribute('data-id') !== 'GoToLibrary') { if (keep) set(stayOn === 4 && !cardShown() ? 3 : stayOn, t, true); }
+      else if (homeSel || (t && t !== from)) set(0);
+      else if (last) { if (s0) set(s0, from, true); }      // bout de la rangée : rien ne change
+      else win.setTimeout(land, 40, true);
+    };
+    if (keep) land(false);
   };
   const onOk = e => {
     if (pick) { block(e); pickClose(true); return; }
     if (onHome(e.target)) { block(e); if (hubIn) hubGo(hubCur()); else if (homeSel === 2) DFL.Navigation.Navigate(TROPHY_PATH); return; }
     if (!state || !homeTile(e.target)) return;
     block(e);
+    if (state === 4) { set(0); cardGo(); return; }           // trophées du jeu
     if (state === 3) { pickOpen(infoApp); return; }   // choisir l'arrière-plan
     const a = appOf(tile || homeTile(e.target)); const s = state; set(0);
     if (!a.appid) return;
@@ -352,11 +379,18 @@ function ps5navInstall(win, log) {
     const c = window.appAchievementProgressCache, m = c && c.m_achievementProgress && c.m_achievementProgress.mapCache, p = m && m.get(id);
     return p && p.total ? { n: p.unlocked || 0, total: p.total } : null;
   };
+  const cardShown = () => !!card && card.classList.contains('on');
+  const cardGo = () => {
+    const id = +cardApp; if (!id) return;
+    const g = kyty.find(k => k.appid === id || (k.also || []).includes(id));
+    DFL.Navigation.Navigate(TROPHY_PATH + (g ? '/kyty/' + g.id : '/steam/' + id));
+  };
   const cardDraw = () => {
     if (!card || !card.isConnected) {
       const root = doc.querySelector('.BasicUI'); if (!root) return;
       card = doc.createElement('div'); card.className = 'ps5-tropcard';
       card.innerHTML = '<div class="ps5-tro-cup"></div><div><span>Progression</span><b></b></div><div><span>Obtenus</span><b></b></div>';
+      card.addEventListener('click', cardGo);
       root.appendChild(card);
     }
     const p = cardApp ? progressOf(+cardApp) : null;
@@ -877,12 +911,12 @@ function ps5navInstall(win, log) {
   const gearCls = '_6wYSYVl65Jg-';   // bouton « Paramètres Internet » de Steam, dessiné en roue dentée par le thème
   const onGear = e => { if (e.target.closest && e.target.closest('.FlexGrowUniversalSearch .' + gearCls)) { block(e); DFL.Navigation.Navigate('/settings'); } };
   const L = [['vgp_onok', onGear], ['click', onGear],
-             ['vgp_onbuttondown', touch], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
+             ['vgp_onbuttondown', touch], ['vgp_onbuttondown', onBumper], ['vgp_onbuttonup', onBumper], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
              ['click', onHubClick], ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_onsecondaryaction', onHomeBlock], ['vgp_onoptions', onHomeBlock], ['vgp_onmenu', onHomeBlock], ['pointerdown', onPointer], ['vgp_oncancel', onCancel], ['focusin', onFocus],
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); if (pick) { pick.el.remove(); pick = null; } if (pickTimer) win.clearTimeout(pickTimer); if (btn) btn.remove(); doc.documentElement.classList.remove('ps5nav-bg'); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); if (pick) { pick.el.remove(); pick = null; } if (pickTimer) win.clearTimeout(pickTimer); if (btn) btn.remove(); doc.documentElement.classList.remove('ps5nav-bg', 'ps5nav-tro'); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
       for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-top', 'data-ps5-hub', 'data-ps5-hubin', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-row', 'data-ps5-fx', 'data-ps5-bg', 'data-ps5-pick', 'data-ps5-wait', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);

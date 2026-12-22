@@ -35,7 +35,7 @@ html[data-ps5-fx] .ps5-fx > * { opacity: 1; }
 }
 html[data-ps5-fx] .ps5-fx b:not(.on) { opacity: 0; }
 /* la sélection est passée aux boutons Jouer / « … » ou aux cartes : plus de contour ni de lueur sur l'icône */
-html[data-ps5-fx]:is(.ps5nav-play, .ps5nav-more, .ps5nav-bg, [data-ps5-hubin]) .ps5-fx :is(.fr, .fg) { opacity: 0; }
+html[data-ps5-fx]:is(.ps5nav-play, .ps5nav-more, .ps5nav-bg, .ps5nav-tro, [data-ps5-hubin]) .ps5-fx :is(.fr, .fg) { opacity: 0; }
 html[data-ps5-hubin] .ps5-fx b.on { opacity: .5; }
 /* le nom de Steam et le contour de secours (sans plugin) sont remplacés */
 html[data-ps5-fx] .{{BasicHome}} .{{BasicGameCarousel}} .{{CarouselGameLabelWrapper}} { opacity: 0 !important; }

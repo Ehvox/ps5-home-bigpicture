@@ -360,7 +360,7 @@ html.ps5nav-more .{{BasicHome}} .{{BasicGameCarousel}}::after {
   transform: scale(1.04);
   box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 0 18px 2px rgba(255,255,255,.3);
 }
-html:is(.ps5nav-play, .ps5nav-more, .ps5nav-bg) .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}} { outline: none !important; }
+html:is(.ps5nav-play, .ps5nav-more, .ps5nav-bg, .ps5nav-tro) .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}} { outline: none !important; }
 
 /* ---------- barre du haut : sélection façon PS5 (anneau rond), pas le rectangle blanc de Steam ---------- */
 .{{BasicHome}} .FlexGrowUniversalSearch .{{#b2KPbm3TAf0-}},
@@ -444,9 +444,11 @@ html[data-ps5-home] .{{#bXqaBMkoZYQ-}} { outline: none !important; }
   position: fixed; right: 133px; bottom: 74px; z-index: 2; box-sizing: border-box;
   width: 290px; height: 80px; padding: 0 20px 0 14px; display: flex; align-items: center; gap: 14px;
   border-radius: 4px; background: rgba(16,17,24,.62); color: #fff; font-family: var(--ps5-font);
-  pointer-events: none; opacity: 0; transition: opacity .28s;
+  pointer-events: none; opacity: 0; transition: opacity .28s, background-color .15s, box-shadow .15s;
 }
-html[data-ps5-top] .ps5-tropcard.on { opacity: 1; }
+html[data-ps5-top] .ps5-tropcard.on { opacity: 1; pointer-events: auto; }
+/* sélectionnée (Droite depuis le bouton image) : ✕ ouvre les trophées du jeu */
+html.ps5nav-tro .ps5-tropcard { background: rgba(40,44,54,.86); box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 0 18px 3px rgba(255,255,255,.18); }
 .ps5-tropcard .ps5-tro-cup { width: 42px; height: 42px; opacity: 1; background-size: 40px; }
 .ps5-tropcard span { display: block; font-size: 15px; line-height: 1.3; font-weight: 400; color: rgba(255,255,255,.72); }
 .ps5-tropcard b { display: block; font-size: 22px; line-height: 1.3; font-weight: 300; }
