@@ -1,4 +1,4 @@
-/* GÉNÉRÉ par ps5-particles.py : option « Particules : Éco » (6 im/s, moins de CPU, mouvement saccadé). */
-.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#UEe4OXX8XVo-}}::before { animation: ps5part0 95s steps(142, end) infinite; }
-.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#PNqI-7IfIqw-}}::after { animation: ps5part1 62s steps(93, end) infinite, ps5twinkle1 7s steps(42, end) infinite alternate; }
-.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#Ii-H-52Dzjw-}}::after { animation: ps5part2 40s steps(60, end) infinite, ps5twinkle2 11s steps(66, end) infinite alternate; }
+/* GÉNÉRÉ par ps5-ambient.py : option « Particules : Éco » (6 im/s). */
+.ps5-dust > i:nth-child(1) { animation-timing-function: steps(132, end), steps(36, end); }
+.ps5-dust > i:nth-child(2) { animation-timing-function: steps(90, end), steps(54, end); }
+.ps5-dust > i:nth-child(3) { animation-timing-function: steps(54, end), steps(78, end); }

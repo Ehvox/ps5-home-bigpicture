@@ -1,0 +1,52 @@
+/* PS5 Home : petites pages (médias, succès, manette, contacts, boutiques de thèmes et de plugins...). html[data-ps5-page] est posé par PS5 Nav. */
+html[data-ps5-page="media"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Médias"; }
+html[data-ps5-page="succes"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Succès"; }
+html[data-ps5-page="manette"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Manette"; }
+html[data-ps5-page="apropos"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "À propos"; }
+html[data-ps5-page="accessibilite"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Accessibilité"; }
+html[data-ps5-page="couleurs"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Couleurs"; }
+html[data-ps5-page="contacts"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Contacts"; }
+html[data-ps5-page="workshop"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Workshop"; }
+html[data-ps5-page="console"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Console"; }
+html[data-ps5-page="themes"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Thèmes"; }
+html[data-ps5-page="plugins"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Plugins"; }
+html[data-ps5-page="notes"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Notes"; }
+html[data-ps5-page="chat"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Chat"; }
+/* manette : le long titre de Steam est écrasé entre les icônes, le nôtre le remplace */
+html[data-ps5-page="manette"] .FlexGrowUniversalSearch .{{#xoD0HmS4Uks-}} > div:not([class*="-"]) { display: none; }
+
+/* fonds de page : transparents, les particules passent dessous */
+html[data-ps5-page] :is(.{{#iBfdskl4HpU-}}, .{{#Bu1Bm5LcsfQ-}}, .{{#Cxjk3z4uCds-}}, .{{#P2OaKYhATRA-}}, .{{#Q64pj49RJlQ-}}, .{{#Jp6TVvPw4kc-}}, .{{#NHXiw6qft7c-}}, .{{#TqL0r-ZbUW0-}}, .{{#O7ReCpS8PEA-}}, .{{#tfUecRshvwk-}}, .{{#NYhhgdwnhZQ-}}) { background: transparent !important; }
+html[data-ps5-page] .{{#tzL1DKRs41s-}} { opacity: 0 !important; }   /* succès : bannière du jeu, floue et coupée au milieu */
+html[data-ps5-page] .{{#kkukKS4eyUo-}} { background: rgba(255,255,255,.06) !important; border-radius: 12px; }
+html[data-ps5-page] .{{#OVnBwxD7R70-}} { background: transparent !important; }
+html[data-ps5-page] .{{#ArDTHLrK0c4-}} { background: rgba(255,255,255,.08) !important; border-radius: 10px; }
+
+/* texte, boutons en pilule, champs de saisie sombres, lignes à filet fin : comme les Paramètres */
+html[data-ps5-page] .{{#Atj4xeM5i3U-}} { font-family: "Noto Sans", "Motiva Sans", sans-serif; }
+html[data-ps5-page] .{{#Atj4xeM5i3U-}} button.DialogButton { border-radius: 20px !important; font-family: inherit !important; }
+html[data-ps5-page] .{{#Atj4xeM5i3U-}} input.DialogInput { border-radius: 10px !important; background: rgba(255,255,255,.10) !important; color: #fff !important; font-family: inherit !important; }
+html[data-ps5-page]:not([data-ps5-page="couleurs"]) .{{#Atj4xeM5i3U-}} .{{#kwxrGJQL5-4-}} {
+  font-family: inherit !important; border-radius: 10px !important; animation: none !important;
+  background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.12)) center bottom / calc(100% - 40px) 1px no-repeat !important;
+}
+html[data-ps5-page]:not([data-ps5-page="couleurs"]) .{{#Atj4xeM5i3U-}} .{{#kwxrGJQL5-4-}}:is(.gpfocus, .gpfocuswithin) { background: rgba(255,255,255,.12) !important; box-shadow: 0 0 0 2px rgba(255,255,255,.92), 0 0 16px rgba(255,255,255,.14) !important; }
+html[data-ps5-page] .CSSLoader_ThemeCard_Container { border-radius: 12px !important; overflow: hidden; }
+
+/* Paramètres : derniers encadrés bleutés (Téléchargements, Enregistrement de parties, Famille) */
+.{{PagedSettingsDialog@ScaledChildren}} :is(.{{#qGe1GQebZIg-}}, .{{#lTCTwzSuWec-}}, .{{#G57tn4BJPXw-}}) { background: rgba(255,255,255,.07) !important; border-radius: 12px !important; }
+.{{PagedSettingsDialog@ScaledChildren}} .{{#lTCTwzSuWec-}}.{{#wUV6ipJKOzY-}} { background: rgba(255,255,255,.16) !important; }
+
+/* boutique de thèmes : fond écrit en dur dans la page par CSS Loader */
+html[data-ps5-page="themes"] .{{#Atj4xeM5i3U-}} div[style*="background: rgb(14, 20, 27)"] { background: transparent !important; }
+
+/* chat : panneaux sombres translucides au lieu du bleu */
+html[data-ps5-page="chat"] .friendlist.GamepadMode { background: rgba(12,10,14,.60) !important; }
+html[data-ps5-page="chat"] .multiChatDialog.GamepadMode { background: rgba(12,10,14,.45) !important; }
+html[data-ps5-page="chat"] .chatHeader.titleBarContainer { background: rgba(255,255,255,.07) !important; }
+html[data-ps5-page="chat"] .chatHeader .{{#CKeTo7GUttw-}} { background: transparent !important; }
+
+/* succès : ni flou ni voile, encadrés neutres arrondis, listes et recherche en pilule */
+html[data-ps5-page="succes"] .{{#NYhhgdwnhZQ-}} { backdrop-filter: none !important; }
+html[data-ps5-page="succes"] :is(.{{#HEEsuypcul0-}}, .{{#Syca5vmthuQ-}}) { background: rgba(255,255,255,.07) !important; border-radius: 12px !important; }
+html[data-ps5-page="succes"] .{{#CUrvQemWr-k-}} { background: rgba(255,255,255,.12) !important; border-radius: 18px !important; }

@@ -1,106 +1,139 @@
-/* GÉNÉRÉ par ps5-particles.py : ne pas modifier à la main (graine 5). */
-/* Option CSS Loader « Particules » ; arrêtées quand un jeu tourne ou après 5 min sans manette (classes ps5-ingame / ps5-idle posées par le plugin PS5 Nav). */
-
-.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#UEe4OXX8XVo-}}::before {
-  content: "";
-  position: absolute;
-  left: -18px;
-  top: 0;
-  width: calc(100% + 36px);
-  height: calc(100% + 380px);
-  z-index: 1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle 1.3px at 237px 282px, rgba(255,255,255,0.59) 0, rgba(255,255,255,0.32) 0.5px, rgba(255,255,255,0) 1.3px),
-    radial-gradient(circle 0.9px at 319px 295px, rgba(214,232,255,0.36) 0, rgba(214,232,255,0.20) 0.3px, rgba(214,232,255,0) 0.9px),
-    radial-gradient(circle 0.9px at 43px 178px, rgba(214,232,255,0.49) 0, rgba(214,232,255,0.27) 0.3px, rgba(214,232,255,0) 0.9px),
-    radial-gradient(circle 0.9px at 5px 82px, rgba(255,244,226,0.58) 0, rgba(255,244,226,0.32) 0.3px, rgba(255,244,226,0) 0.9px),
-    radial-gradient(circle 0.8px at 61px 303px, rgba(214,232,255,0.50) 0, rgba(214,232,255,0.28) 0.3px, rgba(214,232,255,0) 0.8px),
-    radial-gradient(circle 0.7px at 50px 369px, rgba(214,232,255,0.54) 0, rgba(214,232,255,0.30) 0.2px, rgba(214,232,255,0) 0.7px),
-    radial-gradient(circle 1.5px at 332px 110px, rgba(214,232,255,0.48) 0, rgba(214,232,255,0.27) 0.5px, rgba(214,232,255,0) 1.5px),
-    radial-gradient(circle 0.9px at 69px 368px, rgba(255,244,226,0.59) 0, rgba(255,244,226,0.33) 0.3px, rgba(255,244,226,0) 0.9px),
-    radial-gradient(circle 0.8px at 114px 137px, rgba(255,255,255,0.39) 0, rgba(255,255,255,0.21) 0.3px, rgba(255,255,255,0) 0.8px),
-    radial-gradient(circle 1.2px at 126px 311px, rgba(190,215,255,0.50) 0, rgba(190,215,255,0.27) 0.4px, rgba(190,215,255,0) 1.2px),
-    radial-gradient(circle 0.9px at 25px 135px, rgba(214,232,255,0.52) 0, rgba(214,232,255,0.29) 0.3px, rgba(214,232,255,0) 0.9px),
-    radial-gradient(circle 0.7px at 183px 268px, rgba(255,255,255,0.59) 0, rgba(255,255,255,0.33) 0.3px, rgba(255,255,255,0) 0.7px),
-    radial-gradient(circle 1.0px at 361px 136px, rgba(255,244,226,0.49) 0, rgba(255,244,226,0.27) 0.4px, rgba(255,244,226,0) 1.0px),
-    radial-gradient(circle 0.7px at 139px 220px, rgba(214,232,255,0.36) 0, rgba(214,232,255,0.20) 0.2px, rgba(214,232,255,0) 0.7px);
-  background-size: 380px 380px;
-  background-repeat: repeat;
-  will-change: transform;
-  animation: ps5part0 95s linear infinite;
+/* GÉNÉRÉ par ps5-ambient.py : particules dorées (option CSS Loader « Particules »). */
+.ps5-dust { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; opacity: 0; transition: opacity .4s; }
+html[data-ps5-dust] .ps5-dust { opacity: 1; }
+.ps5-dust > i { position: absolute; top: 0; background-repeat: repeat; will-change: transform, translate, opacity; }
+.ps5-dust > i:nth-child(1) {
+  left: -452px; width: calc(100% + 904px); height: calc(100% + 800px);
+  background-size: 800px 800px;
+  background-image: radial-gradient(circle 1.3px at 62px 509px, rgba(206,140,104,0.65) 0, rgba(206,140,104,0.56) 0.8px, rgba(206,140,104,0) 1.3px),
+    radial-gradient(circle 1.4px at 460px 293px, rgba(255,240,214,0.46) 0, rgba(255,240,214,0.39) 0.9px, rgba(255,240,214,0) 1.4px),
+    radial-gradient(circle 1.5px at 645px 348px, rgba(255,240,214,0.38) 0, rgba(255,240,214,0.32) 0.9px, rgba(255,240,214,0) 1.5px),
+    radial-gradient(circle 1.0px at 523px 492px, rgba(206,140,104,0.36) 0, rgba(206,140,104,0.31) 0.6px, rgba(206,140,104,0) 1.0px),
+    radial-gradient(circle 1.4px at 721px 272px, rgba(228,150,92,0.82) 0, rgba(228,150,92,0.69) 0.9px, rgba(228,150,92,0) 1.4px),
+    radial-gradient(circle 1.4px at 506px 274px, rgba(255,226,178,0.65) 0, rgba(255,226,178,0.55) 0.9px, rgba(255,226,178,0) 1.4px),
+    radial-gradient(circle 1.8px at 302px 696px, rgba(228,150,92,0.85) 0, rgba(228,150,92,0.73) 1.1px, rgba(228,150,92,0) 1.8px),
+    radial-gradient(circle 0.9px at 417px 451px, rgba(255,240,214,0.81) 0, rgba(255,240,214,0.69) 0.5px, rgba(255,240,214,0) 0.9px),
+    radial-gradient(circle 0.8px at 385px 433px, rgba(245,190,120,0.76) 0, rgba(245,190,120,0.65) 0.5px, rgba(245,190,120,0) 0.8px),
+    radial-gradient(circle 1.8px at 552px 280px, rgba(255,226,178,0.59) 0, rgba(255,226,178,0.50) 1.1px, rgba(255,226,178,0) 1.8px),
+    radial-gradient(circle 1.1px at 159px 540px, rgba(255,226,178,0.54) 0, rgba(255,226,178,0.46) 0.7px, rgba(255,226,178,0) 1.1px),
+    radial-gradient(circle 1.0px at 606px 94px, rgba(255,226,178,0.41) 0, rgba(255,226,178,0.35) 0.6px, rgba(255,226,178,0) 1.0px),
+    radial-gradient(circle 1.0px at 159px 530px, rgba(245,190,120,0.66) 0, rgba(245,190,120,0.56) 0.6px, rgba(245,190,120,0) 1.0px),
+    radial-gradient(circle 1.8px at 281px 508px, rgba(206,140,104,0.35) 0, rgba(206,140,104,0.30) 1.1px, rgba(206,140,104,0) 1.8px),
+    radial-gradient(circle 1.2px at 483px 326px, rgba(206,140,104,0.86) 0, rgba(206,140,104,0.73) 0.7px, rgba(206,140,104,0) 1.2px),
+    radial-gradient(circle 1.1px at 511px 341px, rgba(228,150,92,0.81) 0, rgba(228,150,92,0.69) 0.7px, rgba(228,150,92,0) 1.1px),
+    radial-gradient(circle 1.0px at 309px 59px, rgba(255,226,178,0.73) 0, rgba(255,226,178,0.62) 0.6px, rgba(255,226,178,0) 1.0px),
+    radial-gradient(circle 1.8px at 297px 363px, rgba(206,140,104,0.64) 0, rgba(206,140,104,0.54) 1.1px, rgba(206,140,104,0) 1.8px),
+    radial-gradient(circle 1.1px at 230px 551px, rgba(206,140,104,0.49) 0, rgba(206,140,104,0.41) 0.7px, rgba(206,140,104,0) 1.1px),
+    radial-gradient(circle 1.7px at 497px 461px, rgba(255,240,214,0.47) 0, rgba(255,240,214,0.40) 1.1px, rgba(255,240,214,0) 1.7px),
+    radial-gradient(circle 0.9px at 483px 337px, rgba(228,150,92,0.37) 0, rgba(228,150,92,0.32) 0.6px, rgba(228,150,92,0) 0.9px),
+    radial-gradient(circle 1.6px at 365px 364px, rgba(228,150,92,0.71) 0, rgba(228,150,92,0.60) 1.0px, rgba(228,150,92,0) 1.6px),
+    radial-gradient(circle 0.9px at 743px 782px, rgba(206,140,104,0.64) 0, rgba(206,140,104,0.54) 0.6px, rgba(206,140,104,0) 0.9px),
+    radial-gradient(circle 1.0px at 224px 734px, rgba(228,150,92,0.36) 0, rgba(228,150,92,0.31) 0.6px, rgba(228,150,92,0) 1.0px),
+    radial-gradient(circle 1.1px at 400px 422px, rgba(245,190,120,0.67) 0, rgba(245,190,120,0.57) 0.7px, rgba(245,190,120,0) 1.1px),
+    radial-gradient(circle 1.1px at 513px 404px, rgba(206,140,104,0.79) 0, rgba(206,140,104,0.67) 0.7px, rgba(206,140,104,0) 1.1px),
+    radial-gradient(circle 0.8px at 112px 28px, rgba(228,150,92,0.90) 0, rgba(228,150,92,0.76) 0.5px, rgba(228,150,92,0) 0.8px),
+    radial-gradient(circle 1.3px at 17px 509px, rgba(228,150,92,0.79) 0, rgba(228,150,92,0.67) 0.8px, rgba(228,150,92,0) 1.3px),
+    radial-gradient(circle 1.2px at 558px 356px, rgba(245,190,120,0.38) 0, rgba(245,190,120,0.32) 0.7px, rgba(245,190,120,0) 1.2px),
+    radial-gradient(circle 1.5px at 732px 281px, rgba(255,240,214,0.89) 0, rgba(255,240,214,0.76) 0.9px, rgba(255,240,214,0) 1.5px),
+    radial-gradient(circle 0.8px at 24px 400px, rgba(255,240,214,0.75) 0, rgba(255,240,214,0.64) 0.5px, rgba(255,240,214,0) 0.8px),
+    radial-gradient(circle 1.4px at 487px 64px, rgba(255,240,214,0.95) 0, rgba(255,240,214,0.80) 0.9px, rgba(255,240,214,0) 1.4px),
+    radial-gradient(circle 1.4px at 311px 588px, rgba(206,140,104,0.61) 0, rgba(206,140,104,0.52) 0.9px, rgba(206,140,104,0) 1.4px),
+    radial-gradient(circle 1.4px at 400px 382px, rgba(245,190,120,0.64) 0, rgba(245,190,120,0.54) 0.9px, rgba(245,190,120,0) 1.4px),
+    radial-gradient(circle 1.5px at 90px 624px, rgba(255,226,178,0.64) 0, rgba(255,226,178,0.55) 0.9px, rgba(255,226,178,0) 1.5px),
+    radial-gradient(circle 1.3px at 537px 409px, rgba(228,150,92,0.80) 0, rgba(228,150,92,0.68) 0.8px, rgba(228,150,92,0) 1.3px),
+    radial-gradient(circle 1.1px at 354px 713px, rgba(245,190,120,0.75) 0, rgba(245,190,120,0.64) 0.7px, rgba(245,190,120,0) 1.1px),
+    radial-gradient(circle 1.0px at 643px 604px, rgba(245,190,120,0.48) 0, rgba(245,190,120,0.41) 0.6px, rgba(245,190,120,0) 1.0px),
+    radial-gradient(circle 1.3px at 253px 109px, rgba(255,226,178,0.85) 0, rgba(255,226,178,0.72) 0.8px, rgba(255,226,178,0) 1.3px),
+    radial-gradient(circle 1.0px at 760px 221px, rgba(228,150,92,0.62) 0, rgba(228,150,92,0.53) 0.6px, rgba(228,150,92,0) 1.0px),
+    radial-gradient(circle 1.3px at 665px 306px, rgba(206,140,104,0.75) 0, rgba(206,140,104,0.64) 0.8px, rgba(206,140,104,0) 1.3px),
+    radial-gradient(circle 1.7px at 436px 390px, rgba(228,150,92,0.37) 0, rgba(228,150,92,0.32) 1.0px, rgba(228,150,92,0) 1.7px),
+    radial-gradient(circle 0.8px at 247px 633px, rgba(255,240,214,0.43) 0, rgba(255,240,214,0.37) 0.5px, rgba(255,240,214,0) 0.8px),
+    radial-gradient(circle 1.6px at 415px 336px, rgba(255,226,178,0.83) 0, rgba(255,226,178,0.70) 1.0px, rgba(255,226,178,0) 1.6px),
+    radial-gradient(circle 1.6px at 240px 403px, rgba(245,190,120,0.93) 0, rgba(245,190,120,0.79) 1.0px, rgba(245,190,120,0) 1.6px),
+    radial-gradient(circle 0.8px at 301px 457px, rgba(255,226,178,0.63) 0, rgba(255,226,178,0.54) 0.5px, rgba(255,226,178,0) 0.8px),
+    radial-gradient(circle 1.5px at 379px 476px, rgba(206,140,104,0.66) 0, rgba(206,140,104,0.56) 0.9px, rgba(206,140,104,0) 1.5px),
+    radial-gradient(circle 1.5px at 127px 679px, rgba(255,240,214,0.48) 0, rgba(255,240,214,0.41) 0.9px, rgba(255,240,214,0) 1.5px),
+    radial-gradient(circle 1.3px at 578px 104px, rgba(255,226,178,0.73) 0, rgba(255,226,178,0.62) 0.8px, rgba(255,226,178,0) 1.3px),
+    radial-gradient(circle 1.6px at 101px 487px, rgba(255,240,214,0.92) 0, rgba(255,240,214,0.78) 1.0px, rgba(255,240,214,0) 1.6px),
+    radial-gradient(circle 1.7px at 473px 360px, rgba(255,226,178,0.83) 0, rgba(255,226,178,0.70) 1.0px, rgba(255,226,178,0) 1.7px),
+    radial-gradient(circle 1.8px at 763px 100px, rgba(228,150,92,0.67) 0, rgba(228,150,92,0.57) 1.1px, rgba(228,150,92,0) 1.8px),
+    radial-gradient(circle 1.3px at 394px 390px, rgba(228,150,92,0.37) 0, rgba(228,150,92,0.32) 0.8px, rgba(228,150,92,0) 1.3px),
+    radial-gradient(circle 0.8px at 615px 390px, rgba(255,226,178,0.84) 0, rgba(255,226,178,0.71) 0.5px, rgba(255,226,178,0) 0.8px),
+    radial-gradient(circle 1.5px at 593px 323px, rgba(255,240,214,0.90) 0, rgba(255,240,214,0.76) 0.9px, rgba(255,240,214,0) 1.5px),
+    radial-gradient(circle 1.6px at 145px 516px, rgba(255,240,214,0.76) 0, rgba(255,240,214,0.65) 1.0px, rgba(255,240,214,0) 1.6px),
+    radial-gradient(circle 1.2px at 551px 606px, rgba(206,140,104,0.69) 0, rgba(206,140,104,0.58) 0.8px, rgba(206,140,104,0) 1.2px),
+    radial-gradient(circle 1.4px at 418px 675px, rgba(255,240,214,0.54) 0, rgba(255,240,214,0.46) 0.8px, rgba(255,240,214,0) 1.4px),
+    radial-gradient(circle 1.1px at 696px 488px, rgba(206,140,104,0.43) 0, rgba(206,140,104,0.37) 0.7px, rgba(206,140,104,0) 1.1px),
+    radial-gradient(circle 1.3px at 458px 161px, rgba(206,140,104,0.65) 0, rgba(206,140,104,0.55) 0.8px, rgba(206,140,104,0) 1.3px),
+    radial-gradient(circle 1.7px at 353px 418px, rgba(206,140,104,0.68) 0, rgba(206,140,104,0.57) 1.1px, rgba(206,140,104,0) 1.7px),
+    radial-gradient(circle 1.7px at 481px 384px, rgba(255,240,214,0.63) 0, rgba(255,240,214,0.53) 1.1px, rgba(255,240,214,0) 1.7px),
+    radial-gradient(circle 1.2px at 318px 447px, rgba(255,240,214,0.84) 0, rgba(255,240,214,0.71) 0.8px, rgba(255,240,214,0) 1.2px),
+    radial-gradient(circle 0.8px at 87px 336px, rgba(255,226,178,0.51) 0, rgba(255,226,178,0.43) 0.5px, rgba(255,226,178,0) 0.8px);
+  animation: ps5dust0 88s linear infinite, ps5dusttw0 6s ease-in-out infinite alternate;
 }
-@keyframes ps5part0 {
-  0%   { transform: translate3d(0, 0, 0); }
-  25%  { transform: translate3d(18px, -95px, 0); }
-  50%  { transform: translate3d(0, -190px, 0); }
-  75%  { transform: translate3d(-18px, -285px, 0); }
-  100% { transform: translate3d(0, -380px, 0); }
+@keyframes ps5dust0 {
+  0% { transform: translate3d(0,0,0); } 25% { transform: translate3d(22px,-200px,0); }
+  50% { transform: translate3d(0,-400px,0); } 75% { transform: translate3d(-22px,-600px,0); }
+  100% { transform: translate3d(0,-800px,0); }
 }
-
-.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#PNqI-7IfIqw-}}::after {
-  content: "";
-  position: absolute;
-  left: -34px;
-  top: 0;
-  width: calc(100% + 68px);
-  height: calc(100% + 560px);
-  z-index: 1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle 1.6px at 349px 534px, rgba(255,244,226,0.30) 0, rgba(255,244,226,0.16) 0.6px, rgba(255,244,226,0) 1.6px),
-    radial-gradient(circle 2.2px at 193px 199px, rgba(255,255,255,0.41) 0, rgba(255,255,255,0.22) 0.8px, rgba(255,255,255,0) 2.2px),
-    radial-gradient(circle 2.0px at 330px 437px, rgba(255,244,226,0.31) 0, rgba(255,244,226,0.17) 0.7px, rgba(255,244,226,0) 2.0px),
-    radial-gradient(circle 1.9px at 530px 51px, rgba(214,232,255,0.37) 0, rgba(214,232,255,0.20) 0.7px, rgba(214,232,255,0) 1.9px),
-    radial-gradient(circle 2.3px at 190px 518px, rgba(190,215,255,0.31) 0, rgba(190,215,255,0.17) 0.8px, rgba(190,215,255,0) 2.3px),
-    radial-gradient(circle 2.4px at 171px 447px, rgba(190,215,255,0.39) 0, rgba(190,215,255,0.22) 0.8px, rgba(190,215,255,0) 2.4px),
-    radial-gradient(circle 1.5px at 558px 90px, rgba(255,244,226,0.45) 0, rgba(255,244,226,0.25) 0.5px, rgba(255,244,226,0) 1.5px),
-    radial-gradient(circle 2.0px at 18px 415px, rgba(255,244,226,0.30) 0, rgba(255,244,226,0.17) 0.7px, rgba(255,244,226,0) 2.0px),
-    radial-gradient(circle 2.4px at 82px 548px, rgba(190,215,255,0.41) 0, rgba(190,215,255,0.23) 0.8px, rgba(190,215,255,0) 2.4px);
-  background-size: 560px 560px;
-  background-repeat: repeat;
-  will-change: transform;
-  animation: ps5part1 62s linear infinite, ps5twinkle1 7s ease-in-out infinite alternate;
+@keyframes ps5dusttw0 { from { opacity: 1; } to { opacity: .55; } }
+.ps5-dust > i:nth-child(2) {
+  left: -554px; width: calc(100% + 1108px); height: calc(100% + 900px);
+  background-size: 900px 900px;
+  background-image: radial-gradient(circle 2.6px at 466px 453px, rgba(245,190,120,0.83) 0, rgba(245,190,120,0.71) 1.6px, rgba(245,190,120,0) 2.6px),
+    radial-gradient(circle 2.2px at 94px 658px, rgba(228,150,92,0.71) 0, rgba(228,150,92,0.60) 1.4px, rgba(228,150,92,0) 2.2px),
+    radial-gradient(circle 2.0px at 631px 791px, rgba(206,140,104,0.78) 0, rgba(206,140,104,0.66) 1.3px, rgba(206,140,104,0) 2.0px),
+    radial-gradient(circle 3.1px at 484px 777px, rgba(245,190,120,0.53) 0, rgba(245,190,120,0.45) 1.9px, rgba(245,190,120,0) 3.1px),
+    radial-gradient(circle 2.5px at 551px 771px, rgba(228,150,92,0.84) 0, rgba(228,150,92,0.72) 1.5px, rgba(228,150,92,0) 2.5px),
+    radial-gradient(circle 3.8px at 284px 283px, rgba(245,190,120,0.53) 0, rgba(245,190,120,0.45) 2.4px, rgba(245,190,120,0) 3.8px),
+    radial-gradient(circle 3.5px at 121px 215px, rgba(255,226,178,0.56) 0, rgba(255,226,178,0.47) 2.1px, rgba(255,226,178,0) 3.5px),
+    radial-gradient(circle 3.4px at 660px 308px, rgba(255,226,178,0.52) 0, rgba(255,226,178,0.44) 2.1px, rgba(255,226,178,0) 3.4px),
+    radial-gradient(circle 3.6px at 297px 494px, rgba(206,140,104,0.62) 0, rgba(206,140,104,0.52) 2.3px, rgba(206,140,104,0) 3.6px),
+    radial-gradient(circle 3.7px at 309px 888px, rgba(255,240,214,0.88) 0, rgba(255,240,214,0.75) 2.3px, rgba(255,240,214,0) 3.7px),
+    radial-gradient(circle 3.0px at 672px 363px, rgba(245,190,120,0.74) 0, rgba(245,190,120,0.63) 1.9px, rgba(245,190,120,0) 3.0px),
+    radial-gradient(circle 2.3px at 533px 441px, rgba(255,226,178,0.57) 0, rgba(255,226,178,0.48) 1.4px, rgba(255,226,178,0) 2.3px),
+    radial-gradient(circle 2.2px at 121px 613px, rgba(255,240,214,0.46) 0, rgba(255,240,214,0.39) 1.3px, rgba(255,240,214,0) 2.2px),
+    radial-gradient(circle 3.2px at 260px 537px, rgba(255,226,178,0.41) 0, rgba(255,226,178,0.35) 2.0px, rgba(255,226,178,0) 3.2px),
+    radial-gradient(circle 3.5px at 163px 409px, rgba(245,190,120,0.64) 0, rgba(245,190,120,0.55) 2.2px, rgba(245,190,120,0) 3.5px),
+    radial-gradient(circle 2.6px at 85px 713px, rgba(255,240,214,0.45) 0, rgba(255,240,214,0.38) 1.6px, rgba(255,240,214,0) 2.6px),
+    radial-gradient(circle 2.7px at 172px 526px, rgba(228,150,92,0.86) 0, rgba(228,150,92,0.73) 1.7px, rgba(228,150,92,0) 2.7px),
+    radial-gradient(circle 3.6px at 670px 700px, rgba(228,150,92,0.64) 0, rgba(228,150,92,0.55) 2.3px, rgba(228,150,92,0) 3.6px),
+    radial-gradient(circle 3.5px at 625px 691px, rgba(245,190,120,0.64) 0, rgba(245,190,120,0.55) 2.2px, rgba(245,190,120,0) 3.5px),
+    radial-gradient(circle 2.0px at 340px 582px, rgba(206,140,104,0.61) 0, rgba(206,140,104,0.52) 1.3px, rgba(206,140,104,0) 2.0px),
+    radial-gradient(circle 2.6px at 384px 688px, rgba(255,240,214,0.53) 0, rgba(255,240,214,0.45) 1.6px, rgba(255,240,214,0) 2.6px),
+    radial-gradient(circle 4.0px at 480px 351px, rgba(255,226,178,0.79) 0, rgba(255,226,178,0.67) 2.5px, rgba(255,226,178,0) 4.0px),
+    radial-gradient(circle 3.2px at 882px 21px, rgba(228,150,92,0.84) 0, rgba(228,150,92,0.72) 2.0px, rgba(228,150,92,0) 3.2px),
+    radial-gradient(circle 3.3px at 145px 598px, rgba(228,150,92,0.41) 0, rgba(228,150,92,0.35) 2.0px, rgba(228,150,92,0) 3.3px),
+    radial-gradient(circle 3.0px at 639px 298px, rgba(206,140,104,0.98) 0, rgba(206,140,104,0.83) 1.9px, rgba(206,140,104,0) 3.0px),
+    radial-gradient(circle 3.3px at 90px 400px, rgba(255,226,178,0.73) 0, rgba(255,226,178,0.62) 2.0px, rgba(255,226,178,0) 3.3px),
+    radial-gradient(circle 3.9px at 615px 338px, rgba(206,140,104,0.91) 0, rgba(206,140,104,0.78) 2.4px, rgba(206,140,104,0) 3.9px),
+    radial-gradient(circle 2.8px at 53px 851px, rgba(206,140,104,0.72) 0, rgba(206,140,104,0.61) 1.8px, rgba(206,140,104,0) 2.8px),
+    radial-gradient(circle 2.5px at 247px 534px, rgba(228,150,92,0.96) 0, rgba(228,150,92,0.81) 1.6px, rgba(228,150,92,0) 2.5px),
+    radial-gradient(circle 3.3px at 484px 327px, rgba(255,240,214,0.65) 0, rgba(255,240,214,0.55) 2.0px, rgba(255,240,214,0) 3.3px);
+  animation: ps5dust1 60s linear infinite, ps5dusttw1 9s ease-in-out infinite alternate;
 }
-@keyframes ps5part1 {
-  0%   { transform: translate3d(0, 0, 0); }
-  25%  { transform: translate3d(34px, -140px, 0); }
-  50%  { transform: translate3d(0, -280px, 0); }
-  75%  { transform: translate3d(-34px, -420px, 0); }
-  100% { transform: translate3d(0, -560px, 0); }
+@keyframes ps5dust1 {
+  0% { transform: translate3d(0,0,0); } 25% { transform: translate3d(34px,-225px,0); }
+  50% { transform: translate3d(0,-450px,0); } 75% { transform: translate3d(-34px,-675px,0); }
+  100% { transform: translate3d(0,-900px,0); }
 }
-@keyframes ps5twinkle1 { from { opacity: 1; } to { opacity: .35; } }
-
-.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#Ii-H-52Dzjw-}}::after {
-  content: "";
-  position: absolute;
-  left: -60px;
-  top: 0;
-  width: calc(100% + 120px);
-  height: calc(100% + 820px);
-  z-index: 1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle 12.1px at 688px 107px, rgba(255,244,226,0.11) 0, rgba(255,244,226,0.06) 4.2px, rgba(255,244,226,0) 12.1px),
-    radial-gradient(circle 8.0px at 87px 356px, rgba(190,215,255,0.10) 0, rgba(190,215,255,0.06) 2.8px, rgba(190,215,255,0) 8.0px),
-    radial-gradient(circle 11.3px at 116px 756px, rgba(255,244,226,0.07) 0, rgba(255,244,226,0.04) 4.0px, rgba(255,244,226,0) 11.3px),
-    radial-gradient(circle 9.2px at 787px 565px, rgba(255,244,226,0.07) 0, rgba(255,244,226,0.04) 3.2px, rgba(255,244,226,0) 9.2px),
-    radial-gradient(circle 9.6px at 331px 120px, rgba(214,232,255,0.11) 0, rgba(214,232,255,0.06) 3.4px, rgba(214,232,255,0) 9.6px);
-  background-size: 820px 820px;
-  background-repeat: repeat;
-  will-change: transform;
-  animation: ps5part2 40s linear infinite, ps5twinkle2 11s ease-in-out infinite alternate;
+@keyframes ps5dusttw1 { from { opacity: 1; } to { opacity: .55; } }
+.ps5-dust > i:nth-child(3) {
+  left: -684px; width: calc(100% + 1368px); height: calc(100% + 1000px);
+  background-size: 1000px 1000px;
+  background-image: radial-gradient(circle 8.1px at 420px 623px, rgba(228,150,92,0.24) 0, rgba(228,150,92,0.20) 5.0px, rgba(228,150,92,0) 8.1px),
+    radial-gradient(circle 7.6px at 676px 359px, rgba(245,190,120,0.28) 0, rgba(245,190,120,0.23) 4.7px, rgba(245,190,120,0) 7.6px),
+    radial-gradient(circle 9.6px at 797px 447px, rgba(245,190,120,0.14) 0, rgba(245,190,120,0.12) 5.9px, rgba(245,190,120,0) 9.6px),
+    radial-gradient(circle 7.6px at 115px 624px, rgba(255,226,178,0.15) 0, rgba(255,226,178,0.13) 4.7px, rgba(255,226,178,0) 7.6px),
+    radial-gradient(circle 6.1px at 607px 517px, rgba(206,140,104,0.19) 0, rgba(206,140,104,0.16) 3.8px, rgba(206,140,104,0) 6.1px),
+    radial-gradient(circle 9.0px at 319px 544px, rgba(245,190,120,0.20) 0, rgba(245,190,120,0.17) 5.6px, rgba(245,190,120,0) 9.0px);
+  animation: ps5dust2 36s linear infinite, ps5dusttw2 13s ease-in-out infinite alternate;
 }
-@keyframes ps5part2 {
-  0%   { transform: translate3d(0, 0, 0); }
-  25%  { transform: translate3d(60px, -205px, 0); }
-  50%  { transform: translate3d(0, -410px, 0); }
-  75%  { transform: translate3d(-60px, -615px, 0); }
-  100% { transform: translate3d(0, -820px, 0); }
+@keyframes ps5dust2 {
+  0% { transform: translate3d(0,0,0); } 25% { transform: translate3d(44px,-250px,0); }
+  50% { transform: translate3d(0,-500px,0); } 75% { transform: translate3d(-44px,-750px,0); }
+  100% { transform: translate3d(0,-1000px,0); }
 }
-@keyframes ps5twinkle2 { from { opacity: 1; } to { opacity: .35; } }
-
-/* jeu en cours : animation arrêtée (aucun calcul pendant la partie) */
-html:is(.ps5-ingame, .ps5-idle) .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#UEe4OXX8XVo-}}::before,
-html:is(.ps5-ingame, .ps5-idle) .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#PNqI-7IfIqw-}}::after,
-html:is(.ps5-ingame, .ps5-idle) .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#Ii-H-52Dzjw-}}::after { animation-play-state: paused !important; display: none !important; }
+@keyframes ps5dusttw2 { from { opacity: 1; } to { opacity: .55; } }
+html.ps5-idle .ps5-dust > i, html:not([data-ps5-dust]) .ps5-dust > i { animation-play-state: paused; }
+html.ps5-ingame .ps5-dust { display: none !important; }

@@ -96,10 +96,10 @@
    l'image sortante garde son zoom pendant son fondu (pas de « dézoom »). */
 .{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}} { transition: none !important; transform-origin: 62% 30%; }
 .{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}:not(.{{#NXfsmc--N-U-}}) { animation: none !important; opacity: 1 !important; transform: none !important; }
-.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}.{{#NXfsmc--N-U-}} { animation: ps5herofade .16s ease-out forwards !important; transform: none !important; }
+.{{BasicHome}} .{{#UEe4OXX8XVo-}} img.{{#_--wf8MurgEk-}}.{{#NXfsmc--N-U-}} { animation: ps5herofade .26s ease-out forwards !important; transform: none !important; }
 @keyframes ps5herofade { from { opacity: 1; } to { opacity: 0; } }
 /* diaporama (plugin PS5 Nav) : couche au-dessus de l'illustration, sous le dégradé ; fondu 1,6 s + zoom/panoramique lent */
-.ps5-slides { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; transition: opacity .16s ease-out; }
+.ps5-slides { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; transition: opacity .26s ease-out; }
 .ps5-slides.ps5-out { opacity: 0; }
 .ps5-slides > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center;
   animation: ps5slidein 1.6s ease-out both, ps5kbin 11s linear both; transform-origin: 30% 35%; }
@@ -137,8 +137,8 @@
   margin: 0 !important;
   top: 0 !important;
   overflow: visible !important;
-  transform: translateX(calc(var(--ps5-tile) + var(--ps5-gap)));
-  transition: transform .2s cubic-bezier(.2,.7,.2,1);
+  transform: translateX(0);   /* 1er rang = tuile Accueil (::before de la rangée) */
+  transition: transform .3s cubic-bezier(.16,1,.3,1);
 }
 .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div {
   position: relative !important;
@@ -147,7 +147,7 @@
   width: var(--ps5-tile) !important;
   height: var(--ps5-tile) !important;
   flex: 0 0 auto;
-  transition: width .16s, height .16s, opacity .16s;
+  transition: width .26s cubic-bezier(.16,1,.3,1), height .26s cubic-bezier(.16,1,.3,1), opacity .16s;
 }
 .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) {
   width: var(--ps5-tile-sel) !important;
@@ -339,3 +339,77 @@ html.ps5nav-more .{{BasicHome}} .{{BasicGameCarousel}}::after {
 html:is(.ps5nav-play, .ps5nav-more) .{{BasicHome}} .{{BasicGameCarousel}} .{{LibraryItemBox}} {
   box-shadow: 0 2px 8px rgba(0,0,0,.4) !important;
 }
+
+/* ---------- barre du haut : sélection façon PS5 (anneau rond), pas le rectangle blanc de Steam ---------- */
+.{{BasicHome}} .FlexGrowUniversalSearch .{{#b2KPbm3TAf0-}},
+.{{BasicHome}} .FlexGrowUniversalSearch .{{#b2KPbm3TAf0-}}:is(.gpfocus, .gpfocuswithin, :hover) {
+  background: transparent !important;
+  color: #fff !important;
+}
+.{{BasicHome}} .FlexGrowUniversalSearch .{{#b2KPbm3TAf0-}} svg,
+.{{BasicHome}} .FlexGrowUniversalSearch .{{#_1sxQzJMAGQg-}} { border-radius: 50%; transition: box-shadow .15s, background .15s; }
+.{{BasicHome}} .FlexGrowUniversalSearch .{{#b2KPbm3TAf0-}}.{{#D0YaFv54SdQ-}}:is(.gpfocus, .gpfocuswithin) > svg {
+  background: rgba(255,255,255,.22);
+  box-shadow: 0 0 0 7px rgba(255,255,255,.22), 0 0 0 9px rgba(255,255,255,.92);
+}
+.{{BasicHome}} .FlexGrowUniversalSearch .{{#b2KPbm3TAf0-}}:is(.gpfocus, .gpfocuswithin) .{{#_1sxQzJMAGQg-}} {
+  box-shadow: 0 0 0 2px rgba(0,0,0,.55), 0 0 0 4px rgba(255,255,255,.95), 0 0 14px 4px rgba(255,255,255,.3);
+}
+
+/* ---------- dernière tuile (« Voir plus de titres… ») : icône bibliothèque + au lieu du texte ---------- */
+.{{BasicHome}} .{{BasicGameCarousel}} [data-id="GoToLibrary"] .{{TextBoxCarouselContents}} {
+  font-size: 0 !important;
+  color: transparent !important;
+  border-radius: var(--ps5-radius);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='15' height='15' rx='3'/%3E%3Crect x='27' y='6' width='15' height='15' rx='3'/%3E%3Crect x='6' y='27' width='15' height='15' rx='3'/%3E%3Cpath d='M34.5 27.5v14M27.5 34.5h14'/%3E%3C/svg%3E") no-repeat center / 44%,
+    linear-gradient(145deg, rgba(74,78,92,.82), rgba(30,32,42,.88)) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.1);
+  outline: none !important;
+}
+.{{BasicHome}} .{{BasicGameCarousel}} [data-id="GoToLibrary"]:is(.gpfocuswithin, :focus-within) .{{TextBoxCarouselContents}} {
+  box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 0 18px 3px rgba(255,255,255,.22), 0 6px 18px rgba(0,0,0,.55);
+}
+.{{BasicHome}} .{{BasicGameCarousel}} [data-id="GoToLibrary"] .{{TextBoxCarouselContents}}::before,
+.{{BasicHome}} .{{BasicGameCarousel}} [data-id="GoToLibrary"] .{{TextBoxCarouselContents}}::after { display: none !important; }
+/* sur cette tuile il n'y a pas de jeu : pas de boutons Jouer / « … » (attribut posé par PS5 Nav) */
+html[data-ps5-lib] .{{BasicHome}} .{{BasicGameCarousel}}::before,
+html[data-ps5-lib] .{{BasicHome}} .{{BasicGameCarousel}}::after { display: none; }
+/* cadre de sélection carré de Steam (élément global) : remplacé par le liseré arrondi de la tuile */
+html[data-ps5-lib] .{{#bXqaBMkoZYQ-}} { outline: none !important; }
+
+/* ---------- tuile « Accueil » : avant le 1er jeu, sans action ; sélectionnée au démarrage (html[data-ps5-home], PS5 Nav) ---------- */
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer::before {
+  content: "";
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: var(--ps5-tile);
+  height: var(--ps5-tile);
+  border-radius: var(--ps5-radius);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 22.5 24 8l17 14.5'/%3E%3Cpath d='M11.5 19v20.5h25V19'/%3E%3Cpath d='M19.5 39.5V28h9v11.5'/%3E%3C/svg%3E") no-repeat center / 48%,
+    linear-gradient(145deg, rgba(74,78,92,.82), rgba(30,32,42,.88));
+  box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.1);
+  transition: width .26s cubic-bezier(.16,1,.3,1), height .26s cubic-bezier(.16,1,.3,1);
+}
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer[data-ps5-idx]:not([data-ps5-idx="1"])::before { opacity: 0; }
+html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer::before {
+  width: var(--ps5-tile-sel);
+  height: var(--ps5-tile-sel);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 0 18px 3px rgba(255,255,255,.22), 0 6px 18px rgba(0,0,0,.55);
+}
+html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer::after {
+  content: "Accueil";
+  position: absolute;
+  left: calc(var(--ps5-tile-sel) + var(--ps5-gap) + 4px);
+  top: calc(var(--ps5-tile) + 10px);
+  font: 300 23px/1.25 var(--ps5-font);
+  letter-spacing: .2px;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0,0,0,.55);
+}
+/* le focus de Steam est sur le 1er jeu : on le dessine comme une tuile normale */
+html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) { width: var(--ps5-tile) !important; height: var(--ps5-tile) !important; }
+html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{LibraryItemBox}} { box-shadow: 0 2px 8px rgba(0,0,0,.4) !important; }
+html[data-ps5-home] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer > div:is(.gpfocuswithin, :focus-within) .{{CarouselGameLabelWrapper}} { opacity: 0 !important; }
+html[data-ps5-home] .{{#bXqaBMkoZYQ-}} { outline: none !important; }

@@ -1,0 +1,40 @@
+/* GÉNÉRÉ par ps5-ambient.py : ne pas modifier à la main. */
+.BasicUI.GamepadMode { isolation: isolate; }
+.ps5-amb {
+  position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none; contain: strict;
+  background:
+    radial-gradient(60% 34% at 24% 92%, rgba(78,86,100,.50) 0%, rgba(60,66,80,.22) 50%, rgba(0,0,0,0) 100%),
+    linear-gradient(100deg, #1a181c 0%, #1b191e 42%, #100f18 72%, #0b0a13 100%);
+}
+/* faisceau venant du haut à gauche */
+.ps5-amb::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(22% 30% at 15% -4%, rgba(214,176,168,.60) 0%, rgba(160,126,122,.25) 50%, rgba(0,0,0,0) 100%),
+    conic-gradient(from 0deg at 15% -22%, rgba(0,0,0,0) 116deg, rgba(132,106,104,.42) 142deg, rgba(150,120,117,.46) 164deg, rgba(120,98,98,.22) 180deg, rgba(0,0,0,0) 193deg);
+  -webkit-mask-image: radial-gradient(95% 120% at 15% -5%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 100%);
+}
+html.ps5-ingame .ps5-amb { display: none !important; }
+
+/* pages : leur fond devient transparent quand l'ambiance est affichée */
+html[data-ps5-dust] .{{BasicHome}},
+html[data-ps5-amb] .{{#g6lu19dQygE-}},
+html[data-ps5-amb] .{{#kBw3oxuz7a0-}},
+html[data-ps5-amb] .{{#qydqUDB15Ng-}},
+html[data-ps5-amb] .{{#_19TfI4I6l-k-}},
+html[data-ps5-amb] .{{#zzZHPq5ySQ8-}},
+html[data-ps5-amb] .{{PagedSettingsDialog@ScaledChildren}} { background: transparent !important; }
+
+/* accueil : l'illustration passe SOUS les particules ; elle s'efface quand aucun jeu n'est sélectionné, et revient, en fondu */
+.{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#Ii-H-52Dzjw-}} { z-index: -2 !important; will-change: opacity; transition: opacity .55s cubic-bezier(.4,0,.2,1); }
+html:is([data-ps5-amb], [data-ps5-home]) .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#Ii-H-52Dzjw-}} { opacity: 0 !important; }
+/* logo, accroche et boutons du jeu : fondu aussi */
+.{{BasicHome}}::before { transition: opacity .28s; }
+.{{BasicHome}} .{{BasicGameCarousel}}::before, .{{BasicHome}} .{{BasicGameCarousel}}::after { transition: opacity .28s; }
+html:is([data-ps5-amb], [data-ps5-home]) .{{BasicHome}}::before,
+html:is([data-ps5-amb], [data-ps5-home]) .{{BasicHome}}::after,
+html:is([data-ps5-amb], [data-ps5-home]) .{{BasicHome}} .{{BasicGameCarousel}}::before,
+html:is([data-ps5-amb], [data-ps5-home]) .{{BasicHome}} .{{BasicGameCarousel}}::after { opacity: 0 !important; }
+
+/* vidéo de démarrage : calque de PS5 Nav, fondu vers l'accueil */
+.ps5-bootfade { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483000; pointer-events: none; background: #000; }

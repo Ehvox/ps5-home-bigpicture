@@ -1,6 +1,6 @@
 {
   "name": "PS5 Home",
-  "version": "v1.1",
+  "version": "v2.0",
   "author": "Ehvox",
   "target": "Home",
   "description": "Accueil, page d'un jeu et menu du bouton PS façon PS5 (construit par ps5-theme-build.py).",
@@ -10,6 +10,15 @@
       "SP"
     ],
     "gamepage.css": [
+      "SP"
+    ],
+    "ambient.css": [
+      "SP"
+    ],
+    "settings.css": [
+      "SP"
+    ],
+    "pages.css": [
       "SP"
     ],
     "footer.css": [
@@ -75,6 +84,18 @@
           ]
         },
         "Désactivées": {}
+      }
+    },
+    "Aides des touches": {
+      "default": "Masquées",
+      "type": "dropdown",
+      "values": {
+        "Masquées": {
+          "footer-hidden.css": [
+            "SP"
+          ]
+        },
+        "Visibles": {}
       }
     }
   }

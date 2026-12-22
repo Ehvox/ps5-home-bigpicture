@@ -1,4 +1,4 @@
-// PS5 Nav : plugin Decky local (pas de build), source = plugin-src/ps5nav.js (même fichier)
+// PS5 Nav : plugin Decky local (pas de build), voir ~/bc250-tools/ps5theme/plugin-src/ps5nav.js
 // Format « IIFE » : Decky charge ce plugin par eval (package.json sans "type": "module"), un « export » le ferait échouer.
 (() => {
 // <sons> GÉNÉRÉ par ps5-sounds.py (pack PS5_2.0 + sons originaux pour le reste) : ne pas modifier à la main
@@ -41,6 +41,7 @@ function ps5navInstall(win, log) {
   const carouselCls = (DFL.classMap.find(m => m && m.BasicGameCarousel) || {}).BasicGameCarousel;
   const uninstCls = (DFL.classMap.find(m => m && m.UninstalledIcon) || {}).UninstalledIcon;
   const tabsCls = (DFL.classMap.find(m => m && m.GamepadTabbedPage && m.TabHeaderRowWrapper) || DFL.classMap.find(m => m && m.GamepadTabbedPage) || {}).GamepadTabbedPage;
+  const labelCls = (DFL.classMap.find(m => m && m.CarouselGameLabelWrapper) || {}).CarouselGameLabelWrapper;
   const homeCls = (DFL.classMap.find(m => m && m.BasicHome) || {}).BasicHome;
   let lastTileFocusable = null;
   const UP = 9, DOWN = 10, LEFT = 11, RIGHT = 12;
@@ -62,9 +63,29 @@ function ps5navInstall(win, log) {
   };
   const block = e => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
   const openPage = a => DFL.Navigation.Navigate('/library/app/' + a.appid);
+  // ---- tuile « Accueil » (dessinée par le thème avant le 1er jeu) : sélection virtuelle, comme les boutons Jouer / « … ».
+  // Le focus de Steam reste sur le 1er jeu ; elle ne fait rien, et c'est elle qui est sélectionnée au démarrage.
+  let homeSel = true;
+  const firstTile = t => !!t && t === t.parentElement.firstElementChild;
+  const onHome = el => { const t = homeSel && homeTile(el); return !!t && firstTile(t); };
+  const setHome = v => { homeSel = v; try { tags(); ambTick(); } catch (e) {} };
+  const navSound = () => { try { if (window.settingsStore && settingsStore.settings && settingsStore.settings.enable_ui_sounds === false) return; if (!sndUrls) return; const a = new Audio(sndUrls.deck_ui_navigation); a.volume = .5; a.play().catch(() => {}); } catch (e) {} };
+  const onHomeBlock = e => { if (onHome(e.target)) block(e); };   // A, X, Y, Options : sans effet sur la tuile Accueil
+  const onPointer = e => { const t = homeTile(e.target); if (t && homeSel) setHome(false); };
   const onDir = e => {
     const t = homeTile(e.target); if (!t) { if (state) set(0); return; }
     const b = e.detail && e.detail.button;
+    if (firstTile(t) && t.getAttribute('data-id') !== 'GoToLibrary') {
+      if (homeSel) {
+        if (b === UP) return;
+        block(e);
+        if (b === RIGHT) { sweep(1); setHome(false); motion(1, t); navSound(); }
+        return;
+      }
+      if (state === 0 && b === LEFT) { block(e); sweep(-1); setHome(true); navSound(); return; }
+    } else if (homeSel) homeSel = false;
+    if (t.getAttribute('data-id') === 'GoToLibrary') { if (b === DOWN) block(e); else if (b === LEFT) sweep(-1); return; }   // tuile bibliothèque : pas de boutons
+    if (state === 0 && (b === LEFT || b === RIGHT) && (b === LEFT ? t.previousElementSibling : t.nextElementSibling)) sweep(b === RIGHT ? 1 : -1);
     if (state === 0) { if (b === DOWN) { block(e); set(1, t); } return; }
     block(e);
     if (b === UP) set(0);
@@ -72,6 +93,7 @@ function ps5navInstall(win, log) {
     else if (state === 2 && b === LEFT) set(1, t);
   };
   const onOk = e => {
+    if (onHome(e.target)) { block(e); return; }
     if (!state || !homeTile(e.target)) return;
     block(e);
     const a = appOf(tile || homeTile(e.target)); const s = state; set(0);
@@ -116,6 +138,7 @@ function ps5navInstall(win, log) {
   // ferait recalculer toute la page à chaque changement de html[data-x] (mesuré : 29 ms).
   const topCls = (DFL.classMap.find(m => m && m.TopCapsule) || {}).TopCapsule;
   const OFFERS = 'Vrm7GmprRkc-';
+  const settingsCls = (DFL.classMap.find(m => m && m.PagedSettingsDialog && m.ScaledChildren) || {}).PagedSettingsDialog;
   const ids = el => {
     const r = [];
     for (const img of el.getElementsByTagName('img')) {
@@ -128,8 +151,44 @@ function ps5navInstall(win, log) {
     if (!v) { if (el.hasAttribute(k)) el.removeAttribute(k); }
     else if (el.getAttribute(k) !== v) el.setAttribute(k, v);
   };
+  // ---- animation façon PS5 au passage d'un jeu à l'autre ----
+  // Lancée APRÈS le changement (rien n'est retardé) : l'illustration, le logo, l'accroche et le nom glissent dans le sens du
+  // déplacement, les particules sont emportées (3 profondeurs). Propriétés « translate » / « opacity » seules
+  // (animations Web, compositeur) : elles s'ajoutent aux transform / scale déjà utilisés par le thème.
+  const OUT_EASE = 'cubic-bezier(.16,1,.3,1)', HERO_SHIFT = 26;
+  let lastIdx = 0, navDir = 0, navAt = 0;
+  const anim = (el, frames, opt) => { try { return el && el.animate(frames, opt); } catch (e) { return null; } };
+  // particules : lancées dès l'appui (onDir), sans attendre que Steam ait changé de jeu. Pas de composite « add » (il oblige
+  // Chrome à animer sur le fil principal, occupé par le changement de jeu) : on repart de la position courante.
+  // Un appui à droite pousse les particules vers la gauche, et elles y RESTENT (pas de retour, qui se lisait comme un
+  // mouvement à contresens). Position ramenée à ±motif/2 avant chaque départ : le motif se répète, le saut est invisible.
+  const SWEEP = [[0, 30, 800], [1, 70, 900], [2, 140, 1000]];   // [couche .ps5-dust, px par appui, motif] : voir LAYERS de ps5-ambient.py
+  const sweeps = {};
+  let sweepAt = 0, amb = null, dust = null;
+  const sweep = dir => {
+    sweepAt = Date.now();
+    const layers = dust ? dust.children : [];
+    const els = SWEEP.map(([n, px, size]) => { const el = layers[n]; const c = el ? parseFloat(win.getComputedStyle(el).translate) || 0 : 0; return [el, px, c - size * Math.round(c / size)]; });
+    els.forEach(([el, px, cur], i) => {
+      if (!el) return;
+      const old = sweeps[i];
+      sweeps[i] = anim(el, [{ translate: cur + 'px 0' }, { translate: (cur - dir * px) + 'px 0' }],
+        { duration: 700, easing: 'cubic-bezier(.1,.8,.2,1)', fill: 'forwards' });
+      if (old) try { old.cancel(); } catch (e) {}
+    });
+  };
+  const motion = (dir, tileEl) => {
+    navDir = dir; navAt = Date.now();
+    const root = homeCls && doc.querySelector('.' + homeCls);
+    anim(root, [{ offset: 0, opacity: 0, translate: (dir * 44) + 'px 0' }], { duration: 420, easing: OUT_EASE, pseudoElement: '::after' });
+    anim(root, [{ offset: 0, opacity: 0, translate: (dir * 30) + 'px 0' }], { duration: 480, easing: OUT_EASE, pseudoElement: '::before' });
+    const label = labelCls && tileEl.querySelector('.' + labelCls);
+    anim(label, [{ offset: 0, opacity: 0, translate: (dir * 18) + 'px 0' }], { duration: 320, easing: OUT_EASE });
+    if (Date.now() - sweepAt > 400) sweep(dir);   // changement sans appui vu (souris, tactile)
+  };
+  let appTimer = null;
   const tags = () => {
-    let app = '', uninst = '';
+    let app = '', uninst = '', lib = '', home = '';
     if (carouselCls) for (const g of doc.querySelectorAll('.' + carouselCls + ' > .ReactVirtualized__Grid__innerScrollContainer')) {
       let idx = '';
       const kids = g.children;
@@ -137,18 +196,25 @@ function ps5navInstall(win, log) {
         const t = kids[i], id = ids(t);
         put(t, 'data-ps5-tile', id);
         if (!idx && (t.classList.contains('gpfocuswithin') || t.matches(':focus-within'))) {
-          idx = String(i + 1); app = id.split(' ')[0];
+          idx = String(i + 1); app = id.split(' ')[0]; lib = t.getAttribute('data-id') === 'GoToLibrary' ? '1' : '';
           uninst = uninstCls && t.getElementsByClassName(uninstCls).length ? '1' : '';
+          if (homeSel) { if (i === 0 && !lib) { home = '1'; idx = app = uninst = ''; } else homeSel = false; }
         }
       }
       put(g, 'data-ps5-idx', idx);
       // la tuile sélectionnée reste en 2e position : décalage du carrousel et tuiles passées masquées
-      const n = idx ? +idx : 0, shift = n > 2 ? String(n - 2) : '0';
+      if (idx) { const k = +idx; if (lastIdx && k !== lastIdx) motion(k > lastIdx ? 1 : -1, kids[k - 1]); lastIdx = k; }
+      const n = idx ? +idx : 0, shift = n > 1 ? String(n - 1) : '0';   // la tuile Accueil compte pour un rang
       if (g.style.getPropertyValue('--ps5-shift') !== shift) g.style.setProperty('--ps5-shift', shift);
       for (let i = 0; i < kids.length; i++) put(kids[i], 'data-ps5-past', n && i < n - 2 ? '1' : '');
     }
-    put(doc.documentElement, 'data-ps5-app', app);
+    // plus de jeu sélectionné : son logo et son texte restent le temps du fondu (0,3 s)
+    if (app) { if (appTimer) { win.clearTimeout(appTimer); appTimer = null; } put(doc.documentElement, 'data-ps5-app', app); }
+    else if (!appTimer && doc.documentElement.hasAttribute('data-ps5-app')) appTimer = win.setTimeout(() => { appTimer = null; put(doc.documentElement, 'data-ps5-app', ''); }, 300);
     put(doc.documentElement, 'data-ps5-uninst', uninst);
+    put(doc.documentElement, 'data-ps5-lib', lib);
+    put(doc.documentElement, 'data-ps5-home', home);
+    put(doc.documentElement, 'data-ps5-settings', settingsCls && doc.getElementsByClassName(settingsCls).length ? '1' : '');   // page Paramètres (titre de la barre du haut)
     if (topCls) for (const c of doc.getElementsByClassName(topCls)) put(c, 'data-ps5-cap', ids(c));
     for (const o of doc.getElementsByClassName(OFFERS)) if (o.parentElement) put(o.parentElement, 'data-ps5-hide', '1');
   };
@@ -184,7 +250,7 @@ function ps5navInstall(win, log) {
   };
   const stopSlides = () => {
     sGen++; if (sTimer) win.clearTimeout(sTimer); sTimer = null; sList = null;
-    if (sLayer) { const L = sLayer; sLayer = null; L.classList.add('ps5-out'); win.setTimeout(() => L.remove(), 220); }
+    if (sLayer) { const L = sLayer; sLayer = null; L.classList.add('ps5-out'); win.setTimeout(() => L.remove(), 320); }
   };
   const showNext = async gen => {
     if (gen !== sGen || !sList || !sList.length) return;
@@ -209,15 +275,21 @@ function ps5navInstall(win, log) {
   const heroZoom = new WeakMap();
   const zoomHero = h => {
     if (h === lastHero) return;
-    lastHero = h;
+    const prev = lastHero; lastHero = h;
     if (!h || !h.animate) return;
     const old = heroZoom.get(h); if (old) try { old.cancel(); } catch (e) {}
-    heroZoom.set(h, h.animate([{ scale: '1' }, { scale: '1.1' }], { duration: 20000, easing: 'cubic-bezier(.25,.1,.35,1)', fill: 'forwards' }));
+    heroZoom.set(h, h.animate([{ scale: '1.05' }, { scale: '1.13' }], { duration: 20000, easing: 'cubic-bezier(.25,.1,.35,1)', fill: 'forwards' }));
+    // glissement : la marge du zoom de départ (1,05) cache les bords
+    if (navDir && Date.now() - navAt < 1500) {
+      anim(h, [{ translate: (navDir * HERO_SHIFT) + 'px 0' }, { translate: '0 0' }], { duration: 620, easing: OUT_EASE });
+      if (prev && prev.isConnected) anim(prev, [{ translate: '0 0' }, { translate: (-navDir * HERO_SHIFT) + 'px 0' }], { duration: 300, easing: 'ease-out' });
+      navDir = 0;
+    }
   };
   const slideTick = () => {
     const html = doc.documentElement;
     let id = null;
-    if (!html.classList.contains('ps5-ingame') && !html.classList.contains('ps5-idle')) {
+    if (!html.classList.contains('ps5-ingame') && !html.classList.contains('ps5-idle') && !ambOn) {
       const h = doc.querySelector('.' + HERO_BOX + ' img.' + HERO_IMG + ':not(.' + HERO_OUT + ')');
       zoomHero(h);
       const m = h && /\/(?:assets|libraryhero|apps)\/(\d+)\/|customimages\/(\d+)/.exec(h.getAttribute('src') || '');
@@ -256,21 +328,94 @@ function ps5navInstall(win, log) {
     log && log('carrousel : défilement instantané');
   };
   let unpatchCarousel = null;
+  // ---- fond « ambiance » (particules dorées) quand aucun jeu n'est affiché : Paramètres, bibliothèque, recherche,
+  // téléchargements, et accueil si la sélection est hors des jeux (barre du haut, tuile « Voir plus »). Styles : ambient.css.
+  let bootV = null, bootDone = false;
+  let ambTimer = null, ambOn = false;
+  // petites pages : [chemin, nom posé dans html[data-ps5-page]] ; titres et styles dans pages.css
+  const PAGES = [[/^\/media/, 'media'], [/^\/library\/app\/\d+\/achievements/, 'succes'], [/^\/(app\/\d+\/controllerconfigurator|standalonecontrollerconfigurator|controller\/)/, 'manette'],
+    [/^\/about/, 'apropos'], [/^\/accessibility/, 'accessibilite'], [/^\/colorsettings/, 'couleurs'], [/^\/invites/, 'contacts'], [/^\/workshop/, 'workshop'], [/^\/console/, 'console'],
+    [/^\/cssloader\//, 'themes'], [/^\/decky\/store/, 'plugins'], [/^\/notes\//, 'notes'], [/^\/chat/, 'chat']];
+  const curPath = () => { try { return SteamUIStore.WindowStore.GamepadUIMainWindowInstance.m_history.location.pathname || ''; } catch (e) { return ''; } };
+  const pageOf = path => { const m = PAGES.find(x => x[0].test(path)); return m ? m[1] : ''; };
+  const ambWant = () => {
+    const path = curPath();
+    if (pageOf(path)) return true;
+    if (doc.documentElement.hasAttribute('data-ps5-settings') || /^\/(settings|search|downloads|account)/.test(path) || /^\/library\/(tab|collection|downloads)/.test(path)) return true;
+    if (path && !/^\/library\/home/.test(path)) return false;
+    if (!homeCls || !doc.querySelector('.' + carouselCls)) return false;
+    if (doc.documentElement.hasAttribute('data-ps5-lib') || doc.documentElement.hasAttribute('data-ps5-home')) return true;
+    const g = doc.querySelector('.gpfocus');
+    if (!g) return ambOn;                      // sélection dans une autre fenêtre (menu PS, accès rapide) : on ne change rien
+    return !homeTile(g) && !hiddenHomeContent(g);
+  };
+  const ambSet = on => { ambOn = on; put(doc.documentElement, 'data-ps5-amb', on ? '1' : ''); };
+  const ambTick = () => {
+    if (!amb || !amb.isConnected || !dust.isConnected) {
+      const root = doc.querySelector('.BasicUI'); if (!root) return;
+      if (amb) amb.remove(); if (dust) dust.remove();
+      amb = doc.createElement('div'); amb.className = 'ps5-amb';
+      dust = doc.createElement('div'); dust.className = 'ps5-dust'; dust.innerHTML = '<i></i><i></i><i></i>';
+      root.append(amb, dust);
+    }
+    put(doc.documentElement, 'data-ps5-dust', (ambOn || ambWant() || (carouselCls && doc.getElementsByClassName(carouselCls).length)) ? '1' : '');
+    put(doc.documentElement, 'data-ps5-account', /^\/account/.test(curPath()) ? '1' : '');
+    put(doc.documentElement, 'data-ps5-page', pageOf(curPath()));
+    const w = ambWant();
+    if (w === ambOn) { if (ambTimer) { win.clearTimeout(ambTimer); ambTimer = null; } return; }
+    if (!w) { if (ambTimer) { win.clearTimeout(ambTimer); ambTimer = null; } ambSet(false); return; }
+    if (bootV) { ambSet(true); return; }       // sous la vidéo de démarrage : tout de suite
+    if (!ambTimer) ambTimer = win.setTimeout(() => { ambTimer = null; if (ambWant()) ambSet(true); }, 90);   // évite un clignotement entre deux jeux
+  };
+  // ---- vidéo de démarrage : Steam ne charge l'accueil qu'une fois la vidéo finie, puis la retire d'un coup. 2,7 s avant la fin
+  // on annonce la fin à Steam (l'accueil se charge dessous), et on déplace la vidéo dans notre calque, où elle CONTINUE ;
+  // dès que l'accueil est prêt, fondu. Sur la vidéo PS5, il se termine avant l'image fixe de la fin.
+  const BOOT_LEAD = 2.7, BOOT_FADE = 1100;
+  const bootTake = v => {
+    bootDone = true;
+    try {
+      const c = doc.createElement('div'); c.className = 'ps5-bootfade'; bootV = c;
+      const at = v.currentTime;
+      v.dispatchEvent(new win.Event('ended'));
+      v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;transform:none;filter:none';
+      c.appendChild(v); doc.body.appendChild(c);   // retiré et remis dans la même tâche : la lecture ne s'arrête pas
+      if (v.paused && !v.ended) v.play().catch(() => {});
+      const t0 = Date.now(); let ready = 0;
+      const iv = win.setInterval(() => {
+        const h = doc.querySelector('.' + HERO_BOX + ' img'), car = doc.querySelector('.' + carouselCls + ' img');
+        if (h && h.complete && h.naturalWidth && car && car.complete) ready++;
+        if (ready < 2 && Date.now() - t0 < 4000) return;
+        win.clearInterval(iv);
+        console.log('[PS5 Nav] vidéo de démarrage reprise à', at.toFixed(2), 's, fondu à', v.currentTime.toFixed(2), 's (attente', Date.now() - t0, 'ms)');
+        const a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: BOOT_FADE, easing: 'ease-in-out', fill: 'forwards' });
+        const v0 = v.volume, tf = Date.now();
+        const vi = win.setInterval(() => { const k = Math.max(0, 1 - (Date.now() - tf) / BOOT_FADE); try { v.volume = v0 * k; } catch (e) {} if (!k) win.clearInterval(vi); }, 50);
+        win.setTimeout(() => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} c.remove(); bootV = null; }, BOOT_FADE + 150);
+      }, 60);
+    } catch (err) { console.warn('[PS5 Nav] fondu', err); bootV = null; }
+  };
+  const bootT0 = Date.now();
+  const bootIv = win.setInterval(() => {
+    if (bootDone || Date.now() - bootT0 > 60000) { win.clearInterval(bootIv); return; }
+    const v = [...doc.querySelectorAll('video')].find(x => !x.muted && /startup|movies/.test(x.currentSrc || x.src || ''));
+    if (v && isFinite(v.duration) && v.duration > 4 && v.currentTime >= v.duration - BOOT_LEAD) bootTake(v);
+  }, 40);
   // rappel synchrone (microtâche) : les attributs changent dans la même image que le focus de Steam
-  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} try { slideTick(); } catch (e) {} if (!unpatchCarousel) try { patchCarousel(); } catch (e) {} });
+  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} try { ambTick(); } catch (e) {} try { slideTick(); } catch (e) {} if (!unpatchCarousel) try { patchCarousel(); } catch (e) {} });
   mo.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'src'] });
-  const onFocusTag = () => { try { tags(); } catch (e) {} win.setTimeout(() => { try { tags(); } catch (e) {} }, 0); };
+  const onFocusTag = () => { try { tags(); ambTick(); } catch (e) {} win.setTimeout(() => { try { tags(); ambTick(); } catch (e) {} }, 0); };
+  try { ambTick(); } catch (e) {}
   try { tags(); } catch (e) {}
   try { patchCarousel(); } catch (e) {}
   const touch = () => { lastInput = Date.now(); if (boostOn !== true && !inGame) boostSync(); if (doc.documentElement.classList.contains('ps5-idle')) doc.documentElement.classList.remove('ps5-idle'); };
   const L = [['vgp_onbuttondown', touch], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
-             ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_oncancel', onCancel], ['focusin', onFocus],
+             ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_onsecondaryaction', onHomeBlock], ['vgp_onoptions', onHomeBlock], ['vgp_onmenu', onHomeBlock], ['pointerdown', onPointer], ['vgp_oncancel', onCancel], ['focusin', onFocus],
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); win.clearInterval(slideIv); try { stopSlides(); } catch (e) {} mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); win.clearInterval(slideIv); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); try { stopSlides(); } catch (e) {} mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
-      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
+      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
     } catch (e) {}
   };

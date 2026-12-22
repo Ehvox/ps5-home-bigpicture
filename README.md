@@ -9,9 +9,16 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
 - **Page d'un jeu** : les infos Steam (Activité, Contenu perso, Communauté, Informations) habillées façon PS5 :
   illustration fixe qui se floute en descendant, cartes en verre sombre, onglets texte, boutons pilule.
 - **Particules** (façon PS4 / PS3) : points lumineux et taches floues qui dérivent lentement sur le fond de l'accueil.
-  Option CSS Loader « Particules » : Fluides (60 im/s, défaut) / Éco (6 im/s) / Désactivées. Masquées pendant une partie
+  Option CSS Loader « Particules » : Fluides (60 im/s, défaut) / Éco (6 im/s) / Désactivées. Communes à l'accueil, aux jeux et aux autres pages. Masquées pendant une partie
   et après 5 min sans manette (avec le plugin). Coût mesuré : ~170 % d'un cœur pour l'interface Steam en Fluides
-  (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-particles.py [graine]` (densité, tailles, vitesses en tête du script).
+  (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-ambient.py [graine]` (densité, tailles, vitesses en tête du script).
+- **Tuile « Accueil »** : sélectionnée au démarrage, aucun jeu mis en avant ; fond sombre à particules dorées quand
+  aucun jeu n'est sélectionné (`src/ambient.css`, généré par `ps5-ambient.py`).
+- **Paramètres, compte et petites pages** : `src/settings.css` et `src/pages.css` (médias, succès, manette, à propos,
+  accessibilité, couleurs, contacts, chat, notes, console, workshop, boutiques CSS Loader et Decky), avec leur titre en haut.
+- **Vidéo de démarrage** (plugin) : fondu de la vidéo vers l'accueil, commencé avant sa fin. La vidéo n'est pas fournie
+  (voir « Vidéo de démarrage »).
+- **Aides des touches** du bas masquées (option CSS Loader).
 - **Sons d'interface** (plugin) : les sons de Steam sont remplacés par ceux du pack « PS5 2.0 » (`sounds-pack/PS5_2.0/`,
   reproduction libre de droits) : navigation, validation, retour, fenêtres, menu latéral, notifications. Volumes égalisés
   sur ceux de Steam, silences de début coupés (WAV). Les sons que le pack ne couvre pas sont des sons originaux synthétisés
@@ -76,6 +83,13 @@ sudo bash install-ps5nav.sh --revert   # retire (BC-250 : remet aussi CPU schedu
 Le dossier du plugin appartient à root (sa partie Python tourne en root), seul `dist/` reste à l'utilisateur.
 `dist/index.js` est au format IIFE (chargé par eval par Decky, `package.json` sans `"type": "module"`).
 Source lisible : `plugin-src/ps5nav.js` (le plugin n'a pas d'étape de build : `plugin/PS5-Nav/dist/index.js`).
+
+## Vidéo de démarrage
+L'animation de la PS5 appartient à Sony : elle n'est pas dans ce dépôt. Pour utiliser la vidéo de votre choix, convertissez-la
+en WebM (VP9 + Opus) et placez-la ici, sans sudo, puis relancez Steam :
+`~/.steam/root/config/uioverrides/movies/steam_os_startup.webm`
+(`deck_startup.webm` sur Steam Deck, non testé). Exemple :
+`ffmpeg -i video.mp4 -c:v libvpx-vp9 -b:v 0 -crf 30 -c:a libopus steam_os_startup.webm`
 
 ## Désinstaller
 Supprimer `~/homebrew/themes/PS5 Home` (ou désactiver le thème dans CSS Loader), et `sudo bash install-ps5nav.sh --revert`.
