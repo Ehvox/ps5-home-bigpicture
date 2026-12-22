@@ -1,0 +1,26 @@
+/* ---------- fond de l'accueil façon PS5 (dessiné par PS5 Nav, mesures dans ps5nav.js « fond façon PS5 ») ---------- */
+.ps5-bg { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; contain: strict; opacity: 0; }
+html[data-ps5-top] .ps5-bg { opacity: 1; transition: opacity .55s cubic-bezier(.4,0,.2,1); }
+html:is([data-ps5-amb], [data-ps5-home]) .ps5-bg { opacity: 0; }
+html.ps5-ingame .ps5-bg { display: none; }
+/* 8 px de marge de chaque côté : le glissement ne montre jamais le bord */
+.ps5-bgl { position: absolute; inset: 0 -8px; background: #0d0d12; }
+.ps5-bgl:has-none { }
+.ps5-bgl > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.ps5-bgl > .lead { -webkit-mask-image: linear-gradient(90deg, #000, rgba(0,0,0,0)); mask-image: linear-gradient(90deg, #000, rgba(0,0,0,0)); }
+.ps5-bgl.r > .lead { -webkit-mask-image: linear-gradient(270deg, #000, rgba(0,0,0,0)); mask-image: linear-gradient(270deg, #000, rgba(0,0,0,0)); }
+.ps5-bg::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background:
+    linear-gradient(225deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.30) 8%, rgba(0,0,0,0) 22%),
+    linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.39) 8%, rgba(0,0,0,.22) 17%, rgba(0,0,0,.08) 26%, rgba(0,0,0,0) 37%, rgba(0,0,0,.10) 50%, rgba(0,0,0,.32) 63%, rgba(0,0,0,.52) 76%, rgba(0,0,0,.66) 87%, rgba(0,0,0,.80) 100%),
+    linear-gradient(90deg, rgba(0,0,0,.80) 0%, rgba(0,0,0,.75) 20%, rgba(0,0,0,.68) 30%, rgba(0,0,0,.58) 40%, rgba(0,0,0,.48) 46%, rgba(0,0,0,.36) 53%, rgba(0,0,0,.22) 58%, rgba(0,0,0,.10) 64%, rgba(0,0,0,.02) 69%, rgba(0,0,0,0) 74%, rgba(0,0,0,.03) 79%, rgba(0,0,0,.11) 84%, rgba(0,0,0,.23) 90%, rgba(0,0,0,.37) 95%, rgba(0,0,0,.46) 100%);
+}
+/* l'illustration de Steam n'est plus affichée */
+html[data-ps5-bg] .{{BasicHome}} .{{#DaA-L7ruhkI-}} .{{#Ii-H-52Dzjw-}} { visibility: hidden; }
+/* changement de jeu : logo, texte, boutons et carte disparaissent d'un coup ; le plugin les fait remonter ensuite */
+html[data-ps5-wait] .{{BasicHome}}::before,
+html[data-ps5-wait] .{{BasicHome}}::after,
+html[data-ps5-wait] .{{BasicHome}} .{{BasicGameCarousel}}::before,
+html[data-ps5-wait] .{{BasicHome}} .{{BasicGameCarousel}}::after,
+html[data-ps5-wait] .ps5-tropcard.on { opacity: 0 !important; transition: none !important; }

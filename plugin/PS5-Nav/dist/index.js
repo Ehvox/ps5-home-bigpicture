@@ -176,6 +176,7 @@ function ps5navInstall(win, log) {
   let state = 0, tile = null;
   const set = (s, t) => {
     state = s; tile = s ? t : null;
+    if (s) infoShow();
     doc.documentElement.classList.toggle('ps5nav-play', s === 1);
     doc.documentElement.classList.toggle('ps5nav-more', s === 2);
   };
@@ -287,10 +288,8 @@ function ps5navInstall(win, log) {
     else if (el.getAttribute(k) !== v) el.setAttribute(k, v);
   };
   // ---- animation façon PS5 au passage d'un jeu à l'autre ----
-  // Lancée APRÈS le changement (rien n'est retardé) : l'illustration, le logo et l'accroche glissent dans le sens du
-  // déplacement, les particules sont emportées (3 profondeurs). Propriétés « translate » / « opacity » seules
-  // (animations Web, compositeur) : elles s'ajoutent aux transform / scale déjà utilisés par le thème.
-  const OUT_EASE = 'cubic-bezier(.16,1,.3,1)', HERO_SHIFT = 26;
+  // Les particules sont emportées dans le sens du déplacement (3 profondeurs) ; le fond et le contenu : « fond façon PS5 » plus bas.
+  const OUT_EASE = 'cubic-bezier(.16,1,.3,1)';
   let lastIdx = 0, navDir = 0, navAt = 0;
   const anim = (el, frames, opt) => { try { return el && el.animate(frames, opt); } catch (e) { return null; } };
   // particules : lancées dès l'appui (onDir), sans attendre que Steam ait changé de jeu. Pas de composite « add » (il oblige
@@ -314,10 +313,6 @@ function ps5navInstall(win, log) {
   };
   const motion = (dir, tileEl) => {
     navDir = dir; navAt = Date.now();
-    const root = homeCls && doc.querySelector('.' + homeCls);
-    anim(root, [{ offset: 0, opacity: 0, translate: (dir * 44) + 'px 0' }], { duration: 420, easing: OUT_EASE, pseudoElement: '::after' });
-    anim(root, [{ offset: 0, opacity: 0, translate: (dir * 30) + 'px 0' }], { duration: 480, easing: OUT_EASE, pseudoElement: '::before' });
-    if (card) anim(card, [{ offset: 0, translate: (dir * 24) + 'px 0' }], { duration: 480, easing: OUT_EASE });
     if (Date.now() - sweepAt > 400) sweep(dir);   // changement sans appui vu (souris, tactile)
   };
   // ---- sélection façon PS5 : contour à reflet tournant, lueur diagonale et nom (style et mesures : focusfx.css) ----
@@ -564,6 +559,7 @@ function ps5navInstall(win, log) {
     put(doc.documentElement, 'data-ps5-lib', lib);
     put(doc.documentElement, 'data-ps5-home', home);
     put(doc.documentElement, 'data-ps5-top', carouselCls && doc.getElementsByClassName(carouselCls).length ? '1' : '');   // accueil affiché
+    try { infoFor(app); bgFor(app, () => { const k = sel && sel.parentElement ? sel.parentElement.children : []; return [0, 1, -2, 2].map(d => k[lastIdx + d]).map(x => x ? (x.getAttribute('data-ps5-tile') || '').split(' ')[0] : ''); }); } catch (e) { console.warn('[PS5 Nav] fond', e); }
     try { cardFor(app); } catch (e) {}
     try {
       const o = app && appStore.GetAppOverviewByAppID(+app), lb = !o && !lib && !home && sel && labelCls && sel.querySelector('.' + labelCls);
@@ -574,94 +570,112 @@ function ps5navInstall(win, log) {
     if (topCls) for (const c of doc.getElementsByClassName(topCls)) put(c, 'data-ps5-cap', ids(c));
     for (const o of doc.getElementsByClassName(OFFERS)) if (o.parentElement) put(o.parentElement, 'data-ps5-hide', '1');
   };
-  // ---- fond façon intro GTA : l'illustration zoome lentement (thème), puis si on reste sur le jeu d'autres images
-  // s'enchaînent en fondu, chacune avec son zoom/panoramique lent. Images : <grille Steam>/<id>_bg1..8.jpg|png
-  // (servies par Steam sous /customimages/, pour les jeux hors Steam) sinon captures du Magasin (jeux Steam).
-  // Arrêté en jeu et après 5 min sans action (classes ps5-ingame / ps5-idle).
+  // ---- fond façon PS5 (mesuré image par image sur la vidéo officielle, 1080p à 60 i/s ; 0 = appui) ----
+  // Le logo, le texte, les boutons et la carte disparaissent d'un coup. L'ancienne image reste seule jusqu'à ~180 ms, puis la
+  // nouvelle apparaît en fondu, un côté ~90 ms avant l'autre, en glissant de 8 px ; ensuite elle ne bouge plus (ni zoom, ni
+  // diaporama). Le contenu du nouveau jeu remonte de 40 px : à ~950 ms sur
+  // PS5, ici dès 260 ms, pendant le fondu (choix : pas d'attente après l'image). Steam signale la sélection 2 à 4 ms après l'appui :
+  // les délais ci-dessous partent de là. Styles : bg.css.
   const HERO_BOX = 'UEe4OXX8XVo-', HERO_IMG = '_--wf8MurgEk-', HERO_OUT = 'NXfsmc--N-U-';
-  const SLIDE_WAIT = 6000, SLIDE_EVERY = 7000;
-  const SLIDE_ALIAS = { '3630216619': '3721296903' };   // tuile GTA VI via Steam Link -> images de GTA VI (local)
-  let sApp = null, sTimer = null, sLayer = null, sIdx = 0, sList = null, sGen = 0;
-  const listFor = id => {
-    if (!slideCache.has(id)) slideCache.set(id, (async () => {
-      const urls = [];
-      for (const i of [id, SLIDE_ALIAS[id]].filter(Boolean)) {
-        for (let n = 1; n <= 8; n++) for (const ext of ['jpg', 'png']) {
-          const u = '/customimages/' + i + '_bg' + n + '.' + ext;
-          try { const r = await win.fetch(u, { method: 'HEAD' }); if (r.ok) { urls.push(u); break; } } catch (e) {}
-        }
-        if (urls.length) break;
-      }
-      if (!urls.length && +id > 0 && +id < 2147483648 && window.DeckyBackend) {
-        try {
-          const r = await DeckyBackend.call('utilities/http_request', 'GET',
-            'https://store.steampowered.com/api/appdetails?appids=' + id + '&filters=screenshots', {});
-          const d = JSON.parse(r.body)[id];
-          ((d && d.success && d.data && d.data.screenshots) || []).slice(0, 8).forEach(x => urls.push(x.path_full));
-        } catch (e) {}
-      }
-      return urls;
-    })());
-    return slideCache.get(id);
+  const BG_WAIT = 134, BG_FAST = 180;      // ms avant le fondu ; BG_FAST = pendant un défilement rapide (on attend l'arrêt)
+  const INFO_WAIT = 260, CARD_WAIT = 120;   // ms avant le retour du logo / texte / boutons, puis de la carte trophées
+  const FR = 1000 / 60, LEAD = 85;
+  // opacité mesurée du côté en retard, une valeur par image
+  const FADE = [0, .012, .041, .092, .147, .202, .268, .337, .408, .473, .539, .609, .662, .717, .774, .812, .851, .893, .916, .942, .965, .976, .984, .994, .999, 1];
+  const fadeAt = ms => { const x = ms / FR; if (x <= 0) return 0; const i = Math.floor(x); return i >= FADE.length - 1 ? 1 : FADE[i] + (FADE[i + 1] - FADE[i]) * (x - i); };
+  const BG_MS = LEAD + (FADE.length - 1) * FR, STEPS = 32;
+  // deux copies de la nouvelle image : la pleine (côté en retard) et une copie à masque dégradé FIXE qui donne l'avance à
+  // l'autre côté : seule l'opacité est animée (compositeur). 1 - (1 - avance)(1 - pleine) = courbe mesurée du côté en avance.
+  const K_FULL = [], K_LEAD = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const t = BG_MS * i / STEPS, r = fadeAt(t - LEAD), l = fadeAt(t);
+    K_FULL.push({ opacity: r }); K_LEAD.push({ opacity: r >= 1 ? 1 : 1 - (1 - l) / (1 - r) });
+  }
+  const SLIDE_MS = 600;   // glissement mesuré (px CSS = px 1080p / 1,28)
+  const K_IN = [[0, 6.25], [.2, 5.63], [.36, 4.53], [.42, 3.67], [.48, 2.81], [.53, 2.11], [.59, 1.56], [.7, .78], [.81, .31], [1, 0]];
+  const K_OUT = [[0, 0], [.06, .16], [.11, .47], [.17, 1.02], [.22, 1.56], [.28, 2.11], [.33, 2.81], [.6, 5], [1, 6.25]];
+  const slideK = (k, sign) => k.map(([offset, v]) => ({ offset, translate: (sign * v).toFixed(2) + 'px 0' }));
+  let bg = null, bgKey = '', bgTimer = null, bgAt = 0, bgGen = 0, infoApp = '', infoLast = '', infoTimer = null;
+  const heroUrl = id => {
+    const a = appStore.GetAppOverviewByAppID(+id); if (!a) return '';
+    let u = ''; try { u = appStore.GetCustomHeroImageURLs(a)[0] || ''; } catch (e) {}
+    if (!u) try { const h = appDetailsStore.GetHeroImages ? appDetailsStore.GetHeroImages(a) : appDetailsStore.GetHeroImage(a); u = h && h.strHeroURL || ''; } catch (e) {}
+    return u;
   };
-  const stopSlides = () => {
-    sGen++; if (sTimer) win.clearTimeout(sTimer); sTimer = null; sList = null;
-    if (sLayer) { const L = sLayer; sLayer = null; L.classList.add('ps5-out'); win.setTimeout(() => L.remove(), 320); }
+  // image prête à afficher : version 2x du Magasin (1240 px de haut) si elle existe, sinon celle de Steam (620 px)
+  const load = u => { const i = new win.Image(); i.src = u; return i.decode().then(() => i); };
+  const bgImg = id => {
+    let c = bgCache.get(id); if (c) return c;
+    const u = heroUrl(id), m = /\/libraryhero\/(\d+\/(?:[0-9a-f]+\/)?)library_hero\.jpg/.exec(u);
+    c = { img: null, any: null };
+    const keep = i => { c.img = i; return i; };
+    const low = () => u ? load(u).then(i => { if (!c.img) c.img = i; return i; }) : Promise.reject(new Error('sans illustration'));
+    c.any = m ? Promise.any([load('https://shared.steamstatic.com/store_item_assets/steam/apps/' + m[1] + 'library_hero_2x.jpg').then(keep), new Promise(r => win.setTimeout(r, 700)).then(low)]) : low();
+    if (m) low().catch(() => {});
+    c.any.catch(() => { win.setTimeout(() => { if (!c.img) bgCache.delete(id); }, 30000); });
+    bgCache.set(id, c);
+    while (bgCache.size > 24) bgCache.delete(bgCache.keys().next().value);
+    return c;
   };
-  const showNext = async gen => {
-    if (gen !== sGen || !sList || !sList.length) return;
-    const box = doc.querySelector('.' + HERO_BOX);
-    if (!box) return;
-    if (!sLayer || sLayer.parentElement !== box) {
-      if (sLayer) sLayer.remove();
-      sLayer = doc.createElement('div'); sLayer.className = 'ps5-slides'; box.appendChild(sLayer);
-    }
-    const img = doc.createElement('img');
-    img.className = 'ps5-slide ps5-kb' + (sIdx % 3);
-    img.src = sList[sIdx++ % sList.length];
-    try { await img.decode(); } catch (e) {}
-    if (gen !== sGen || !sLayer) return;
-    sLayer.appendChild(img);
-    while (sLayer.children.length > 2) sLayer.firstChild.remove();   // l'ancienne reste sous la nouvelle pendant le fondu
-    sTimer = win.setTimeout(() => showNext(gen), SLIDE_EVERY);
+  const steamHero = id => { for (const h of doc.querySelectorAll('.' + HERO_BOX + ' img.' + HERO_IMG + ':not(.' + HERO_OUT + ')')) if ((h.getAttribute('src') || '').includes(id)) return h; return null; };
+  const bgShow = (id, img, dir) => {
+    const shown = ambOn || !doc.documentElement.hasAttribute('data-ps5-bg') ? 0 : bg.childElementCount;
+    const L = doc.createElement('div'); L.className = 'ps5-bgl' + (dir > 0 ? ' r' : '');
+    if (img) for (const c of ['full', 'lead']) { const i = doc.createElement('img'); i.className = c; i.decoding = 'sync'; i.src = img.src; L.appendChild(i); }
+    const old = bg.lastElementChild;
+    bg.appendChild(L);
+    put(doc.documentElement, 'data-ps5-bg', '1');
+    const done = () => { while (bg.firstElementChild && bg.firstElementChild !== L && L.parentElement === bg) bg.firstElementChild.remove(); const l = L.querySelector('.lead'); if (l) l.remove(); };
+    if (!shown) { done(); return; }          // rien à fondre (accueil, retour d'une page) : le calque entier apparaît en fondu
+    if (!img) { anim(L, K_FULL, { duration: BG_MS }).onfinish = done; return; }
+    anim(L.children[1], K_LEAD, { duration: BG_MS, fill: 'both' });
+    anim(L.children[0], K_FULL, { duration: BG_MS, fill: 'both' }).onfinish = done;
+    if (dir) { anim(L, slideK(K_IN, dir), { duration: SLIDE_MS }); if (old) anim(old, slideK(K_OUT, -dir), { duration: SLIDE_MS, fill: 'forwards' }); }
   };
-  // zoom lent de l'illustration en cours : animation Web (propriété « scale ») lancée par le plugin, car Steam déplace et
-  // réutilise ses <img> (une animation CSS serait relancée ou figée -> « dézoom »). L'image sortante garde la sienne.
-  let lastHero = null;
-  const heroZoom = new WeakMap();
-  const zoomHero = h => {
-    if (h === lastHero) return;
-    const prev = lastHero; lastHero = h;
-    if (!h || !h.animate) return;
-    const old = heroZoom.get(h); if (old) try { old.cancel(); } catch (e) {}
-    heroZoom.set(h, h.animate([{ scale: '1.05' }, { scale: '1.13' }], { duration: 20000, easing: 'cubic-bezier(.25,.1,.35,1)', fill: 'forwards' }));
-    // glissement : la marge du zoom de départ (1,05) cache les bords
-    if (navDir && Date.now() - navAt < 1500) {
-      anim(h, [{ translate: (navDir * HERO_SHIFT) + 'px 0' }, { translate: '0 0' }], { duration: 620, easing: OUT_EASE });
-      if (prev && prev.isConnected) anim(prev, [{ translate: '0 0' }, { translate: (-navDir * HERO_SHIFT) + 'px 0' }], { duration: 300, easing: 'ease-out' });
-      navDir = 0;
-    }
-  };
-  const slideTick = () => {
-    const html = doc.documentElement;
-    let id = null;
-    if (!html.classList.contains('ps5-ingame') && !html.classList.contains('ps5-idle') && !ambOn) {
-      const h = doc.querySelector('.' + HERO_BOX + ' img.' + HERO_IMG + ':not(.' + HERO_OUT + ')');
-      zoomHero(h);
-      const m = h && /\/(?:assets|libraryhero|apps)\/(\d+)\/|customimages\/(\d+)/.exec(h.getAttribute('src') || '');
-      id = m ? (m[1] || m[2]) : null;
-    }
-    if (id === sApp) return;
-    stopSlides(); sApp = id;
+  const bgFor = (id, near) => {
     if (!id) return;
-    const gen = sGen;
-    sTimer = win.setTimeout(async () => {
-      const l = await listFor(id);
-      if (gen !== sGen) return;
-      sList = l; sIdx = 0; showNext(gen);
-    }, SLIDE_WAIT);
+    if (!bg || !bg.isConnected) {
+      const root = doc.querySelector('.BasicUI'); if (!root) return;
+      if (bg) bg.remove();
+      bg = doc.createElement('div'); bg.className = 'ps5-bg'; root.appendChild(bg); bgKey = '';
+    }
+    if (id === bgKey) return;
+    const now = Date.now(), fast = now - bgAt < 320, gen = ++bgGen, dir = now - navAt < 400 ? navDir : 0;
+    bgAt = now; bgKey = id;
+    if (bgTimer) win.clearTimeout(bgTimer);
+    const c = bgImg(id);
+    bgTimer = win.setTimeout(async () => {
+      bgTimer = null;
+      let img = c.img;
+      if (!img) try { img = await c.any; } catch (e) { img = steamHero(id); }   // pas d'illustration : celle de Steam, sinon fond sombre
+      if (gen !== bgGen || !bg) return;
+      bgShow(id, img, dir);
+      win.setTimeout(() => { if (gen === bgGen) for (const n of near()) if (n) bgImg(n); }, 500);   // voisins chargés d'avance
+    }, !bg.childElementCount || ambOn ? 0 : fast ? BG_FAST : BG_WAIT);
   };
-  const slideIv = win.setInterval(() => { try { slideTick(); } catch (e) {} }, 1000);
+  // contenu du jeu : masqué dès la sélection (html[data-ps5-wait]), puis il remonte. « Bas » (vers Jouer) l'affiche tout de suite.
+  const RISE = 'cubic-bezier(0,.26,.09,.61)', APPEAR = 'cubic-bezier(.07,.66,.77,1)';
+  const infoShow = () => {
+    if (infoTimer) { win.clearTimeout(infoTimer); infoTimer = null; }
+    if (!doc.documentElement.hasAttribute('data-ps5-wait')) return;
+    put(doc.documentElement, 'data-ps5-wait', '');
+    infoLast = infoApp;
+    const root = homeCls && doc.querySelector('.' + homeCls), car = carouselCls && doc.querySelector('.' + carouselCls);
+    const rise = (el, pseudoElement, delay) => {
+      const o = pseudoElement ? { pseudoElement } : {};
+      anim(el, [{ translate: '0 31.25px' }, { translate: '0 0' }], { duration: 285, delay, easing: RISE, fill: 'backwards', ...o });
+      anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 289, delay, easing: APPEAR, fill: 'backwards', ...o });
+    };
+    for (const el of [root, car]) for (const x of ['::before', '::after']) rise(el, x, 0);
+    if (card && card.classList.contains('on')) rise(card, '', CARD_WAIT);
+  };
+  const infoFor = app => {
+    if (app === infoApp) return;
+    infoApp = app;
+    if (infoTimer) { win.clearTimeout(infoTimer); infoTimer = null; }
+    put(doc.documentElement, 'data-ps5-wait', '1');
+    if (app) infoTimer = win.setTimeout(infoShow, app === infoLast ? 60 : INFO_WAIT);   // retour sur le même jeu (menu, page) : sans attente
+  };
   // ---- carrousel de l'accueil sans animation de défilement ----
   // Steam anime le défilement (~150 ms) et ne déplace la sélection qu'À LA FIN de l'animation
   // (OnAnimationScrollComplete -> TakeFocus). Le thème fait défiler la rangée lui-même : durée 0 = sélection immédiate.
@@ -757,7 +771,7 @@ function ps5navInstall(win, log) {
     if (v && isFinite(v.duration) && v.duration > 4 && v.currentTime >= v.duration - BOOT_LEAD) bootTake(v);
   }, 40);
   // rappel synchrone (microtâche) : les attributs changent dans la même image que le focus de Steam
-  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} try { ambTick(); } catch (e) {} try { slideTick(); } catch (e) {} if (!unpatchCarousel) try { patchCarousel(); } catch (e) {} });
+  const mo = new win.MutationObserver(() => { try { tags(); } catch (e) {} try { ambTick(); } catch (e) {} if (!unpatchCarousel) try { patchCarousel(); } catch (e) {} });
   mo.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'src'] });
   const onFocusTag = () => { try { tags(); ambTick(); } catch (e) {} win.setTimeout(() => { try { tags(); ambTick(); } catch (e) {} }, 0); };
   try { ambTick(); } catch (e) {}
@@ -772,9 +786,9 @@ function ps5navInstall(win, log) {
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); win.clearInterval(slideIv); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); try { stopSlides(); } catch (e) {} mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
-      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-top', 'data-ps5-hub', 'data-ps5-hubin', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-row', 'data-ps5-fx', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
+      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-top', 'data-ps5-hub', 'data-ps5-hubin', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-row', 'data-ps5-fx', 'data-ps5-bg', 'data-ps5-wait', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
     } catch (e) {}
   };
@@ -872,7 +886,7 @@ function menuDetach() {
 }
 
 // s'accroche à la fenêtre Big Picture (elle peut arriver après le plugin, ou être recréée)
-const slideCache = new Map();   // appid -> Promise<liste d'images du diaporama>
+const bgCache = new Map();   // appid -> illustration décodée
 let current = null, off = null, timer = null;
 let lastInput = Date.now();
 const IDLE_MS = 5 * 60 * 1000;   // 5 min sans manette/clavier -> ps5-idle (le thème arrête ses particules)

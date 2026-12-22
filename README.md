@@ -51,14 +51,14 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   par `ps5-focus-css.py` depuis `focus-has.css`. Sons : WAV sans silence de tête, décodage mis en cache par le plugin.
   Le plugin supprime aussi l'animation de défilement du carrousel de l'accueil : Steam ne déplaçait la sélection
   qu'à la fin de cette animation (~150 ms). Mesuré (Event Timing, appui -> image affichée) : ~270 ms -> ~80 ms.
-  Fonds d'écran : la nouvelle illustration est posée tout de suite, l'ancienne s'efface en 0,16 s (au lieu du fondu-zoom
-  de 0,3 s de Steam).
-- **Fonds façon intro GTA** : l'illustration du jeu sélectionné zoome lentement (1 -> 1,1 en 20 s, animée par le plugin
-  sur la propriété `scale`, car Steam déplace ses images au changement de jeu). Si on reste 6 s sur un jeu, d'autres images
-  s'enchaînent toutes les 7 s en fondu, chacune avec son zoom ou panoramique lent. Images, dans l'ordre :
-  vos images `<appid>_bg1.jpg` … `_bg8.jpg` (ou `.png`, 1920x1080 conseillé) dans le dossier des illustrations perso de Steam
-  (`~/.local/share/Steam/userdata/<id>/config/grid/`, servi par Steam sous `/customimages/`), sinon les captures du Magasin
-  Steam (jeux Steam, récupérées à la volée). Rien n'est stocké dans ce dépôt. Arrêt en jeu et après 5 min sans action.
+- **Fond calé sur la PS5** (plugin, `src/bg.css`), mesuré image par image sur la même vidéo officielle : au changement de jeu,
+  le logo, le texte et les boutons disparaissent d'un coup, l'image change en fondu (~0,45 s, un côté un peu avant l'autre,
+  glissement de 8 px), puis reste fixe ; voile sombre à gauche, en haut et en bas, zone claire à droite du centre. En défilement
+  rapide, un seul fondu, à l'arrêt. Écarts assumés : le contenu remonte pendant le fondu (~0,26 s après l'appui, contre ~0,95 s
+  sur PS5) et les particules restent visibles sur les jeux. Estimés, faute de mesure : le voile du tiers gauche et du bas, et le
+  sens du fondu vers la droite (symétrique de celui vers la gauche). Délais : `BG_WAIT` et `INFO_WAIT` dans `plugin-src/ps5nav.js`.
+  Illustrations : version haute définition du CDN de Steam (1240 px de haut) si elle existe, sinon celle de Steam.
+  Les anciennes images `<appid>_bg1..8` (diaporama des versions 1.1 à 2.8) ne sont plus utilisées.
 - **Menu du bouton PS** : menu principal de Steam en carte PS5 (pseudo + pastille en ligne, rangées hautes, séparateurs,
   contour blanc sur la sélection, icônes dessinées pour le thème). `src/mainmenu.css` (fenêtre « MainMenu ») ;
   `src/mainmenu-sp.css` élargit la vue du menu (Steam la cale sur un élément de Big Picture) et éclaircit le fond derrière.
