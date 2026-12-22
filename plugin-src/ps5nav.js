@@ -31,6 +31,134 @@ const PS5_SOUNDS = {
 };
 // </sons>
 
+// ---- page « Succès » (tuile de l'accueil) : jeux Steam (cache de progression de Steam) + trophées PS5 enregistrés par Kyty.
+// Kyty : /themes_custom/PS5 Home/succes/index.json [{id, name, appid, file}], file = trophies_<user>_0.json écrit par l'émulateur
+// (lien symbolique, lecture seule), qui ne contient que des numéros. Noms, icônes et total : <id>/liste.json, extrait une fois par
+// ps5-trophees.py (facultatif : sans lui, « Trophée n° … »).
+const TROPHY_PATH = '/ps5-succes', TROPHY_BASE = '/themes_custom/PS5 Home/succes/';
+const kytyTrophies = async () => {
+  const get = async u => { const r = await fetch(TROPHY_BASE + u, { cache: 'no-store' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+  let list = []; try { list = await get('index.json'); } catch (e) { return []; }
+  return Promise.all(list.map(async g => {
+    let list = []; try { list = (await get(g.id + '/liste.json')).trophies; } catch (e) {}
+    try {
+      const d = await get(g.file), at = d.unlockedAt || {}, ids = d.unlockedTrophies || [], pv = d.progressValues || {};
+      const info = id => list.find(t => t.id === id) || { id };
+      const got = ids.map(id => ({ ...info(id), t: at[id] ? new Date((at[id] - 62135596800000000) / 1000) : null })).sort((a, b) => (b.t || 0) - (a.t || 0));
+      const rest = (list.length ? list : Object.keys(pv).map(id => ({ id: +id }))).filter(t => !ids.includes(t.id)).map(t => ({ ...t, v: pv[t.id] }));
+      const part = t => t.target ? t.v / t.target : 0;
+      return { ...g, total: list.length, got, prog: rest.filter(t => t.v).sort((a, b) => part(b) - part(a)), todo: rest.filter(t => !t.v) };
+    } catch (e) { return { ...g, total: list.length, got: [], prog: [], todo: list }; }
+  }));
+};
+const steamTrophies = () => {
+  const c = window.appAchievementProgressCache; if (!c) return [];
+  const map = c.m_achievementProgress && c.m_achievementProgress.mapCache, out = [];
+  for (const a of collectionStore.allGamesCollection.allApps) {
+    if (a.appid > 3e9) continue;
+    c.GetAchievementProgress(a.appid);              // demande la mise à jour si le jeu a été relancé depuis
+    const p = map && map.get(a.appid); if (!p || !p.total) continue;
+    out.push({ appid: a.appid, name: a.display_name, n: p.unlocked || 0, total: p.total, last: a.rt_last_time_played || 0 });
+  }
+  return out.sort((x, y) => (y.n > 0) - (x.n > 0) || y.last - x.last || x.name.localeCompare(y.name));
+};
+// Succès Steam rangés comme des trophées PS5, selon la part des joueurs qui les ont (API publique de Steam, gardée 7 jours).
+// Seuils choisis pour donner une pyramide proche de celle d'un jeu PS5 (peu de platine, beaucoup de bronze).
+const GRADES = { platinum: 'Platine', gold: 'Or', silver: 'Argent', bronze: 'Bronze' };
+const gradeOf = p => p == null || isNaN(p) ? '' : p < 5 ? 'platinum' : p < 15 ? 'gold' : p < 30 ? 'silver' : 'bronze';
+const steamPct = async appid => {
+  const key = 'ps5nav-pct-' + appid; let old = null;
+  try { old = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  if (old && Date.now() - old.t < 7 * 864e5) return old.p;
+  try {
+    const r = await DeckyBackend.call('utilities/http_request', 'GET', 'https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/?gameid=' + appid, {});
+    const p = {}; for (const a of JSON.parse(r.body).achievementpercentages.achievements) p[a.name] = +a.percent;
+    localStorage.setItem(key, JSON.stringify({ t: Date.now(), p })); return p;
+  } catch (e) { return old ? old.p : {}; }
+};
+const steamGames = new Map();
+const steamGame = appid => {   // même forme que les jeux de kytyTrophies()
+  const c = steamGames.get(appid); if (c && Date.now() - c.t < 60000) return c.g;
+  const g = (async () => {
+    const [x, p] = await Promise.all([Promise.race([SteamClient.Apps.GetMyAchievementsForApp(String(appid)), new Promise((_, no) => setTimeout(() => no(new Error('délai')), 9000))]), steamPct(appid)]);
+    const a = appStore.GetAppOverviewByAppID(+appid), o = { id: String(appid), steam: true, appid: +appid, name: a ? a.display_name : 'Jeu ' + appid, got: [], prog: [], todo: [] };
+    for (const q of x.data.rgAchievements) {
+      const t = { id: q.strID, name: q.strName, detail: q.strDescription, pct: p[q.strID], grade: gradeOf(p[q.strID]), img: q.strImage, icon: !!q.strImage, hidden: q.bHidden };
+      if (q.bAchieved) { t.t = q.rtUnlocked ? new Date(q.rtUnlocked * 1000) : null; o.got.push(t); }
+      else if (q.flMaxProgress > 0 && q.flCurrentProgress > 0) { t.v = q.flCurrentProgress; t.target = q.flMaxProgress; o.prog.push(t); }
+      else o.todo.push(t);
+    }
+    o.total = o.got.length + o.prog.length + o.todo.length;
+    o.got.sort((u, v) => v.t - u.t); o.prog.sort((u, v) => v.v / v.target - u.v / u.target); o.todo.sort((u, v) => (v.pct || 0) - (u.pct || 0));
+    return o;
+  })();
+  steamGames.set(appid, { t: Date.now(), g }); g.catch(() => steamGames.delete(appid));
+  return g;
+};
+const steamStarted = async list => (await Promise.all(list.filter(g => g.n).map(g => steamGame(g.appid).catch(() => null)))).filter(Boolean);
+const gradeCount = games => { const c = { platinum: 0, gold: 0, silver: 0, bronze: 0 }; for (const g of games) for (const t of g.got) if (t.grade) c[t.grade]++; return c; };
+const capsule = appid => { try { const a = appStore.GetAppOverviewByAppID(appid); return (appStore.GetCustomVerticalCapsuleURLs(a)[0] || appStore.GetCachedVerticalCapsuleURL(a)[0] || appStore.GetVerticalCapsuleURLForApp(a)); } catch (e) { return ''; } };
+const trophyDate = t => t ? t.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'date inconnue';
+function TrophyPage() {
+  const R = window.SP_REACT, h = R.createElement, F = DFL.Focusable;
+  const [d, setD] = R.useState(null);
+  let path = ''; try { path = SteamUIStore.WindowStore.GamepadUIMainWindowInstance.m_history.location.pathname; } catch (e) {}
+  const [one] = R.useState((path.match(/\/(?:kyty|steam)\/(\w+)/) || [])[1] || ''), steamOne = one && /\/steam\//.test(path);
+  R.useEffect(() => {
+    let on = true;
+    const load = async () => {
+      if (steamOne) { const g = await steamGame(+one).catch(() => null); if (on) setD({ k: g ? [g] : [], s: [] }); return; }
+      const k = await kytyTrophies(), s = steamTrophies(); if (!on) return; setD(o => ({ k, s, g: o && o.g }));
+      if (!one) { const g = await steamStarted(s); if (on) setD({ k, s, g }); }
+    };
+    load(); const t = steamOne ? 0 : setTimeout(load, 2500);       // 2e passage : réponses de Steam aux mises à jour demandées
+    return () => { on = false; clearTimeout(t); };
+  }, []);
+  if (!d) return h(F, { className: 'ps5-tro' });
+  const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+  const img = id => h('div', { className: 'ps5-tro-img', style: { backgroundImage: 'url("' + capsule(id) + '")' } });
+  const row = (key, pic, name, sub, right, pct, go, auto) => h(F, { key, className: 'ps5-tro-row', autoFocus: auto, onActivate: go || (() => {}) },
+    pic, h('div', { className: 'ps5-tro-txt' }, h('b', null, name), sub && h('span', null, sub),
+      pct == null ? null : h('div', { className: 'ps5-tro-bar' }, h('i', { style: { width: pct + '%' } }))), h('em', null, right));
+  if (one) {
+    const g = d.k.find(x => x.id === one) || { name: one, got: [], prog: [], todo: [] };
+    const GR = GRADES, pc = t => t.pct == null ? '' : t.pct.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' % des joueurs';
+    // trophée caché pas encore débloqué : ni nom, ni image, ni description
+    const line = (t, on, i, right, pct) => {
+      const secret = t.hidden && !on, pic = t.icon && !secret
+        ? h('div', { className: 'ps5-tro-img' + (on ? '' : ' off'), style: { backgroundImage: 'url("' + (t.img || TROPHY_BASE + g.id + '/' + t.id + '.png') + '")' } }) : h('div', { className: 'ps5-tro-cup' + (on ? ' on' : '') });
+      return row((on ? 'g' : 'p') + t.id, pic, secret ? 'Trophée caché' : t.name || 'Trophée n° ' + t.id, secret ? null : t.detail, h('span', null, t.grade ? h('u', { className: t.grade }, GR[t.grade]) : null, right), pct, null, on && i === 0);
+    };
+    const num = v => Number(v).toLocaleString('fr-FR');
+    const cnt = Object.keys(GR).filter(k => [...g.got, ...g.prog, ...g.todo].some(t => t.grade === k)).map(k => GR[k] + ' ' + g.got.filter(t => t.grade === k).length + '/' + [...g.got, ...g.prog, ...g.todo].filter(t => t.grade === k).length);
+    return h(F, { className: 'ps5-tro' },
+      h('div', { className: 'ps5-tro-head' }, g.appid ? img(g.appid) : null, h('div', null, h('h1', null, g.name),
+        h('p', null, [steamOne ? 'Steam' : 'PS5 (Kyty)', g.total ? g.got.length + ' / ' + g.total + (steamOne ? ' succès' : ' trophées') : plural(g.got.length, 'trophée'), ...cnt].join(' · ')))),
+      h('h2', null, 'Débloqués'), g.got.map((t, i) => line(t, true, i, [pc(t), trophyDate(t.t)].filter(Boolean).join(' · '), null)),
+      g.prog.length ? h('h2', null, 'En cours') : null, g.prog.map(t => line(t, false, 1, t.hidden ? '' : t.target ? num(Math.min(t.v, t.target)) + ' / ' + num(t.target) : 'Compteur : ' + num(t.v), t.target && !t.hidden ? Math.min(100, 100 * t.v / t.target) : null)),
+      g.todo.length ? h('h2', null, 'À débloquer') : null, g.todo.map((t, i) => line(t, false, g.got.length || i ? 1 : 0, pc(t), null)));
+  }
+  const nS = d.s.reduce((a, g) => a + g.n, 0), nK = d.k.reduce((a, g) => a + g.got.length, 0), full = d.s.filter(g => g.n === g.total).length;
+  const cnt4 = g => { const c = gradeCount([g]); return Object.keys(GRADES).filter(k => c[k]).map(k => h('u', { key: k, className: k }, c[k] + ' ' + GRADES[k].toLowerCase())); };
+  const all4 = gradeCount([...d.k, ...(d.g || [])]);
+  const stat = (n, w) => h('div', { className: 'ps5-tro-stat' }, h('b', null, n), h('span', null, w));
+  return h(F, { className: 'ps5-tro' },
+    h('div', { className: 'ps5-tro-head' }, h('div', { className: 'ps5-tro-cup big on' }), stat(nS + nK, 'débloqués'), stat(nS, 'Steam'), stat(nK, 'PS5 (Kyty)'), stat(full, full > 1 ? 'jeux à 100 %' : 'jeu à 100 %'),
+      h('div', { className: 'ps5-tro-four' }, Object.keys(GRADES).map(k => h('div', { key: k, className: k }, h('i', null), h('b', null, d.g ? all4[k] : '…'), h('span', null, GRADES[k]))))),
+    d.k.length ? h('h2', null, 'PS5 (Kyty)') : null,
+    d.k.map((g, i) => row(g.id, img(g.appid), g.name, g.got[0] ? 'Dernier : ' + trophyDate(g.got[0].t) : null, g.total ? g.got.length + ' / ' + g.total + ' · ' + Math.round(100 * g.got.length / g.total) + ' %' : plural(g.got.length, 'trophée'), g.total ? 100 * g.got.length / g.total : null, () => DFL.Navigation.Navigate(TROPHY_PATH + '/kyty/' + g.id), i === 0)),
+    h('h2', null, 'Steam'),
+    d.s.map((g, i) => { const pct = Math.round(100 * g.n / g.total); const x = (d.g || []).find(q => q.appid === g.appid); return row(g.appid, img(g.appid), g.name, x && x.got.length ? cnt4(x) : null, g.n + ' / ' + g.total + ' · ' + pct + ' %', pct,
+      () => DFL.Navigation.Navigate(TROPHY_PATH + '/steam/' + g.appid), !d.k.length && i === 0); }));
+}
+let trophyRoute = false;
+const trophyOn = () => {
+  if (trophyRoute || !window.SP_REACT || !window.DFL || !window.DeckyPluginLoader || !DeckyPluginLoader.routerHook) return;
+  for (const p of [TROPHY_PATH, TROPHY_PATH + '/kyty/:id', TROPHY_PATH + '/steam/:id']) DeckyPluginLoader.routerHook.addRoute(p, TrophyPage, { exact: true });
+  trophyRoute = true;
+};
+const trophyOff = () => { if (trophyRoute) for (const p of [TROPHY_PATH, TROPHY_PATH + '/kyty/:id', TROPHY_PATH + '/steam/:id']) DeckyPluginLoader.routerHook.removeRoute(p); trophyRoute = false; };
+
 const definePlugin = (fn) => (...args) => fn(...args);
 
 // Navigation PS5 sur l'accueil de Big Picture : Bas sur une tuile -> boutons « Jouer/Installer » et « … ».
@@ -65,25 +193,32 @@ function ps5navInstall(win, log) {
   const openPage = a => DFL.Navigation.Navigate('/library/app/' + a.appid);
   // ---- tuile « Accueil » (dessinée par le thème avant le 1er jeu) : sélection virtuelle, comme les boutons Jouer / « … ».
   // Le focus de Steam reste sur le 1er jeu ; elle ne fait rien, et c'est elle qui est sélectionnée au démarrage.
-  let homeSel = true;
+  // 1 = Accueil (ne fait rien), 2 = Succès (A ouvre /ps5-succes), 0 = un jeu
+  let homeSel = 1;
+  // cartes sous Accueil / Succès : discrètes par défaut, nettes quand on descend dessus (Bas), html[data-ps5-hubin] ; Haut ou B remonte
+  let hubIn = false, hubSel = '';   // hubSel = data-k de la carte ou de la ligne sélectionnée
+  const setIn = v => { if (v === hubIn) return; hubIn = v; const d = doc.documentElement; if (v) d.setAttribute('data-ps5-hubin', ''); else { d.removeAttribute('data-ps5-hubin'); hubSel = ''; } hubMark(); };
   const firstTile = t => !!t && t === t.parentElement.firstElementChild;
   const onHome = el => { const t = homeSel && homeTile(el); return !!t && firstTile(t); };
   const setHome = v => { homeSel = v; try { tags(); ambTick(); } catch (e) {} };
   const navSound = () => { try { if (window.settingsStore && settingsStore.settings && settingsStore.settings.enable_ui_sounds === false) return; if (!sndUrls) return; const a = new Audio(sndUrls.deck_ui_navigation); a.volume = .5; a.play().catch(() => {}); } catch (e) {} };
   const onHomeBlock = e => { if (onHome(e.target)) block(e); };   // A, X, Y, Options : sans effet sur la tuile Accueil
-  const onPointer = e => { const t = homeTile(e.target); if (t && homeSel) setHome(false); };
+  const onPointer = e => { const t = homeTile(e.target); if (t && homeSel) setHome(0); };
   const onDir = e => {
     const t = homeTile(e.target); if (!t) { if (state) set(0); return; }
     const b = e.detail && e.detail.button;
     if (firstTile(t) && t.getAttribute('data-id') !== 'GoToLibrary') {
       if (homeSel) {
-        if (b === UP) return;
+        if (b === UP && !hubIn) return;
         block(e);
-        if (b === RIGHT) { sweep(1); setHome(false); motion(1, t); navSound(); }
+        if (hubIn) { hubMove(b); return; }
+        if (b === DOWN) { if (hubItems().length) { setIn(true); navSound(); } return; }
+        if (b === RIGHT) { sweep(1); if (homeSel === 1) setHome(2); else { setHome(0); motion(1, t); } navSound(); }
+        else if (b === LEFT && homeSel === 2) { sweep(-1); setHome(1); navSound(); }
         return;
       }
-      if (state === 0 && b === LEFT) { block(e); sweep(-1); setHome(true); navSound(); return; }
-    } else if (homeSel) homeSel = false;
+      if (state === 0 && b === LEFT) { block(e); sweep(-1); setHome(2); navSound(); return; }
+    } else if (homeSel) homeSel = 0;
     if (t.getAttribute('data-id') === 'GoToLibrary') { if (b === DOWN) block(e); else if (b === LEFT) sweep(-1); return; }   // tuile bibliothèque : pas de boutons
     if (state === 0 && (b === LEFT || b === RIGHT) && (b === LEFT ? t.previousElementSibling : t.nextElementSibling)) sweep(b === RIGHT ? 1 : -1);
     if (state === 0) { if (b === DOWN) { block(e); set(1, t); } return; }
@@ -93,7 +228,7 @@ function ps5navInstall(win, log) {
     else if (state === 2 && b === LEFT) set(1, t);
   };
   const onOk = e => {
-    if (onHome(e.target)) { block(e); return; }
+    if (onHome(e.target)) { block(e); if (hubIn) hubGo(hubCur()); else if (homeSel === 2) DFL.Navigation.Navigate(TROPHY_PATH); return; }
     if (!state || !homeTile(e.target)) return;
     block(e);
     const a = appOf(tile || homeTile(e.target)); const s = state; set(0);
@@ -102,7 +237,7 @@ function ps5navInstall(win, log) {
     if (s === 2 || !a.installed) openPage(a);           // « … » ou jeu non installé : page du jeu
     else SteamClient.Apps.RunGame(String(a.ov && a.ov.m_gameid || a.appid), '', -1, 100);  // « Jouer »
   };
-  const onCancel = e => { if (state && homeTile(e.target)) { block(e); set(0); } };
+  const onCancel = e => { if (hubIn && onHome(e.target)) { block(e); setIn(false); navSound(); return; } if (state && homeTile(e.target)) { block(e); set(0); } };
   // nœud de navigation Steam d'un élément (pour lui rendre le focus manette)
   const navNode = el => {
     try {
@@ -182,10 +317,202 @@ function ps5navInstall(win, log) {
     const root = homeCls && doc.querySelector('.' + homeCls);
     anim(root, [{ offset: 0, opacity: 0, translate: (dir * 44) + 'px 0' }], { duration: 420, easing: OUT_EASE, pseudoElement: '::after' });
     anim(root, [{ offset: 0, opacity: 0, translate: (dir * 30) + 'px 0' }], { duration: 480, easing: OUT_EASE, pseudoElement: '::before' });
+    if (card) anim(card, [{ offset: 0, translate: (dir * 24) + 'px 0' }], { duration: 480, easing: OUT_EASE });
     const label = labelCls && tileEl.querySelector('.' + labelCls);
     anim(label, [{ offset: 0, opacity: 0, translate: (dir * 18) + 'px 0' }], { duration: 320, easing: OUT_EASE });
     if (Date.now() - sweepAt > 400) sweep(dir);   // changement sans appui vu (souris, tactile)
   };
+  // ---- carte « trophées » du jeu sélectionné (style : home.css). Kyty : fichier relu au plus toutes les 20 s.
+  let card = null, cardApp = null, kyty = [], kytyAt = 0;
+  const progressOf = id => {
+    const g = kyty.find(k => k.appid === id || (k.also || []).includes(id));
+    if (g) return g.total ? { n: g.got.length, total: g.total } : null;
+    const c = window.appAchievementProgressCache, m = c && c.m_achievementProgress && c.m_achievementProgress.mapCache, p = m && m.get(id);
+    return p && p.total ? { n: p.unlocked || 0, total: p.total } : null;
+  };
+  const cardDraw = () => {
+    if (!card || !card.isConnected) {
+      const root = doc.querySelector('.BasicUI'); if (!root) return;
+      card = doc.createElement('div'); card.className = 'ps5-tropcard';
+      card.innerHTML = '<div class="ps5-tro-cup"></div><div><span>Progression</span><b></b></div><div><span>Obtenus</span><b></b></div>';
+      root.appendChild(card);
+    }
+    const p = cardApp ? progressOf(+cardApp) : null;
+    if (p) { const b = card.querySelectorAll('b'); b[0].textContent = Math.round(100 * p.n / p.total) + ' %'; b[1].textContent = p.n + '/' + p.total; }
+    card.classList.toggle('on', !!p);
+  };
+  const cardFor = app => {
+    if (app === cardApp) return;
+    cardApp = app; cardDraw();
+    if (!app) return;
+    try { if (+app < 3e9) { window.appAchievementProgressCache.GetAchievementProgress(+app); win.setTimeout(() => { if (cardApp === app) cardDraw(); }, 1500); } } catch (e) {}
+    if (Date.now() - kytyAt > 20000) { kytyAt = Date.now(); kytyTrophies().then(k => { kyty = k; cardDraw(); }).catch(() => {}); }
+  };
+  // ---- hub façon « Hub de bienvenue » PS5 : cartes sous les tuiles Accueil (1) et Succès (2). Style : src/hub.css.
+  // html[data-ps5-hub] = panneau affiché ; il reste visible quand la sélection monte dans la barre du haut.
+  // Capteurs, disques et batterie : page de supervision locale (127.0.0.1:8250), lue toutes les 2 s seulement quand l'accueil est affiché.
+  const HUB_API = 'http://127.0.0.1:8250/api';
+  let hub = null, hubOn = '', hubSlow = 0, hubTro = 0, hubBusy = false;
+  const hesc = v => String(v == null ? '–' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const HI = {   // icônes dessinées pour le thème
+    play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>', disk: '<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.500 6v12c0 1.700 3.300 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.300 3 7.500 3s7.500-1.300 7.500-3"/>',
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.500 6V3m5 3V3m-5 18v-3m5 3v-3M6 9.500H3m3 5H3m18-5h-3m3 5h-3"/>', pad: '<path d="M7.500 7h9c2.300 0 3.500 1.700 4 4.500l.7 4c.4 2.700-2.400 3.300-3.700 1.200L16.300 15H7.700l-1.200 1.700c-1.300 2.100-4.100 1.500-3.700-1.200l.7-4C4 8.700 5.200 7 7.500 7z"/>',
+    pals: '<circle cx="9" cy="8" r="3.200"/><path d="M3 19c0-3.500 2.500-5.500 6-5.500s6 2 6 5.500"/><path d="M15.500 5.200a3 3 0 0 1 0 5.700M17.500 14c2.200.700 3.500 2.400 3.500 5"/>', down: '<path d="M12 4v11m-4.500-4 4.500 4.500 4.500-4.500M5 20h14"/>',
+    cup: '<path d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0z"/><path d="M7.500 6H4c0 3.500 1.300 5.200 3.800 5.500M16.500 6H20c0 3.500-1.300 5.200-3.800 5.500M12 14.500V18M8 20.500c0-1.700 1.500-2.500 4-2.500s4 .800 4 2.500z"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>' };
+  const hi = (n, c) => '<svg class="hi' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">' + HI[n] + '</svg>';
+  const hcard = (id, icon, title, go) => '<section class="hc" data-c="' + id + '"' + (go ? ' data-k="' + id + '" data-go="' + go + '"' : '') + '><header>' + hi(icon) + '<b>' + title + '</b><em></em></header><div class="hb"></div></section>';
+  const hbar = (pct, cls) => '<div class="hbar ' + (cls || '') + '"><i style="width:' + Math.max(0, Math.min(100, pct || 0)).toFixed(1) + '%"></i></div>';
+  const ring = (pct, cls, inner) => '<div class="hring ' + cls + '"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="v" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="' + Math.max(0, Math.min(100, pct || 0)).toFixed(1) + ' 100"/></svg><div>' + inner + '</div></div>';
+  const ago = t => { const d = (Date.now() - t) / 60000; return d < 2 ? "à l'instant" : d < 60 ? 'il y a ' + Math.round(d) + ' min' : d < 1440 ? 'il y a ' + Math.round(d / 60) + ' h' : d < 2880 ? 'hier' : 'il y a ' + Math.floor(d / 1440) + ' jours'; };
+  const go = b => b >= 1e12 ? (b / 1e12).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' To' : Math.round(b / 1e9) + ' Go';
+  const hset = (id, html, right) => {   // n'écrit que ce qui change
+    const c = hub && hub.querySelector('[data-c="' + id + '"]'); if (!c) return;
+    const off = html == null; c.classList.toggle('off', off); if (off) return;
+    const b = c.querySelector('.hb'), e = c.querySelector('header em');
+    if (b.__h !== html) { b.__h = html; b.innerHTML = html; if (hubIn) hubMark(); }
+    if (e.textContent !== (right || '')) e.textContent = right || '';
+  };
+  const hubBuild = () => {
+    if (hub && hub.isConnected) return true;
+    const root = doc.querySelector('.BasicUI'); if (!root) return false;
+    hub = doc.createElement('div'); hub.className = 'ps5-hub';
+    hub.innerHTML = '<div class="hp hp1"><div>' + hcard('last', 'play', 'Reprendre', 'play:0') + hcard('pad', 'pad', 'Manette', 'pad') + '</div><div>' + hcard('board', 'chip', 'BC-250', 'none') + '</div><div>' + hcard('disk', 'disk', 'Stockage', 'disk') + hcard('down', 'down', 'Téléchargement', 'down') + hcard('pals', 'pals', 'Amis en ligne') + '</div></div>' +
+      '<div class="hp hp2"><div>' + hcard('tro', 'cup', 'Trophées', 'tro') + '</div><div>' + hcard('recent', 'clock', 'Derniers débloqués') + '</div><div>' + hcard('next', 'cup', 'Bientôt débloqués') + '</div></div>';
+    for (const c of hub.querySelectorAll('.hc')) c.classList.add('off');
+    root.appendChild(hub); hubSlow = hubTro = 0;
+    return true;
+  };
+  const lastGame = () => {
+    const g = carouselCls && doc.querySelector('.' + carouselCls + ' > .ReactVirtualized__Grid__innerScrollContainer > div');
+    const id = g ? +(g.getAttribute('data-ps5-tile') || '').split(' ')[0] : 0, a = id && appStore.GetAppOverviewByAppID(id);
+    if (!a) return hset('last', null);
+    hub.querySelector('[data-c="last"]').dataset.go = 'play:' + id;
+    let img = ''; try { img = appStore.GetCustomHeroImageURLs(a)[0] || ''; } catch (e) {}
+    if (!img) try { const u = appDetailsStore.GetHeroImage(a); img = u && u.rgHeroImages ? u.rgHeroImages[0] : Array.isArray(u) ? u[0] : typeof u === 'string' ? u : ''; } catch (e) {}
+    if (!img) img = capsule(id);
+    const m = a.minutes_playtime_forever || 0, sub = [a.rt_last_time_played ? 'Joué ' + ago(a.rt_last_time_played * 1000) : '', m ? (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '')) + ' au total' : ''].filter(Boolean).join(' · ');
+    hset('last', '<div class="hero" style="background-image:url(&quot;' + hesc(img) + '&quot;)"></div><div class="cap"><b>' + hesc(a.display_name) + '</b><span>' + hesc(sub) + '</span></div>');
+  };
+  const pals = () => {
+    let l = []; try { l = [...friendStore.allFriends].filter(f => f.m_persona && f.m_persona.is_online); } catch (e) { return hset('pals', null); }
+    const rows = l.map(f => { const p = f.m_persona, id = p.m_unGamePlayedAppID; let game = p.m_strGameExtraInfo || ''; if (!game && id) try { game = appStore.GetAppOverviewByAppID(id).display_name; } catch (e) { game = 'En jeu'; }
+      return { id: f.m_unAccountID, n: f.display_name || p.m_strPlayerName, img: p.avatar_url_medium, game, away: p.is_awayOrSnooze }; }).sort((a, b) => !!b.game - !!a.game || a.away - b.away || a.n.localeCompare(b.n));
+    hset('pals', rows.length ? rows.slice(0, 4).map(f => '<div class="hrow" data-k="pal' + f.id + '" data-go="pal:' + f.id + '"><i class="pic av ' + (f.game ? 'game' : f.away ? 'away' : 'on') + '" style="background-image:url(&quot;' + hesc(f.img) + '&quot;)"></i><div><b>' + hesc(f.n) + '</b><span>' + hesc(f.game ? 'Joue à ' + f.game : f.away ? 'Absent' : 'En ligne') + '</span></div></div>').join('') : '<p class="none">Personne en ligne</p>', rows.length ? String(rows.length) : '');
+  };
+  const downs = () => {
+    let o = null; try { const m = downloadsStore.m_DownloadOverview; o = m && m.get ? m.get('0') : null; } catch (e) {}
+    if (!o || !o.update_appid) return hset('down', null);
+    const pct = o.overall_percent_complete || 0;
+    let n = 'Jeu ' + o.update_appid; try { n = appStore.GetAppOverviewByAppID(o.update_appid).display_name; } catch (e) {}
+    hset('down', '<div class="hl"><span>' + hesc(n) + '</span><b>' + (o.update_network_bytes_per_second > 0 ? (o.update_network_bytes_per_second / 1e6).toFixed(1).replace('.', ',') + ' Mo/s' : o.paused ? 'En pause' : '') + '</b></div>' + hbar(pct, 'blue'), Math.round(pct) + ' %');
+  };
+  const board = d => {
+    if (!d) { hset('board', null); hset('disk', null); hset('pad', null); return; }
+    const lv = (v, w, c) => v >= c ? 'crit' : v >= w ? 'warn' : '', t = (v, n, sub) => ring((v - 30) / .7, 'temp ' + lv(v, 80, 90), '<span>' + n + '</span><b>' + hesc(v) + '°</b><small>' + sub + '</small>');
+    const st = (n, v, u, pct, c) => '<div class="hs"><span>' + n + '</span><b>' + hesc(v) + '<small>' + u + '</small></b>' + (pct == null ? '' : hbar(pct, c)) + '</div>';
+    const pc = (a, b) => b ? 100 * a / b : 0, g1 = v => v == null ? null : v.toFixed(1).replace('.', ','), ram = (d.ram_total_mb - d.ram_avail_mb) / 1024;
+    hset('board', '<div class="hrings">' + t(d.cpu_c, 'CPU', (d.cpu_mhz / 1000).toFixed(2).replace('.', ',') + ' GHz') + t(d.gpu_c, 'GPU', hesc(d.gpu_mhz) + ' MHz') + '</div>' +
+      '<div class="hl"><span>Puissance CPU + GPU</span><b>' + hesc(d.gpu_w) + ' W <small>pic ' + hesc(d.ppt_peak) + ' W</small></b></div>' + hbar(d.gpu_w / 3, 'green ' + lv(d.gpu_w, 230, 260)) +
+      '<div class="hgrid">' + st('GPU fréquence', d.gpu_mhz, ' / ' + (d.gpu_limit || '?') + ' MHz', pc(d.gpu_mhz, d.gpu_limit), 'blue') + st('GPU charge', d.gpu_busy, ' %', d.gpu_busy, 'blue') +
+      st('CPU fréquence', d.cpu_mhz, ' / ' + (d.cpu_oc || '?') + ' MHz', pc(d.cpu_mhz, d.cpu_oc), 'orange') + st('CPU charge', d.cpu_usage, ' %', d.cpu_usage, 'orange') +
+      st('GPU tension', d.gpu_mv, ' mV', pc(d.gpu_mv, 1200), 'blue') + st('Cible du governor', d.gpu_target, ' MHz', pc(d.gpu_target, d.gpu_limit), 'blue') +
+      st('RAM utilisée', g1(ram), ' / ' + g1(d.ram_total_mb / 1024) + ' Go', pc(ram, d.ram_total_mb / 1024), 'violet') + st('GTT (mémoire jeu)', g1(d.gtt_mb / 1024), ' / 14 Go', pc(d.gtt_mb, 14336), 'violet') + '</div>',
+      (d.alerts || []).length ? 'À surveiller' : 'Tout va bien');
+    const dname = n => n === 'Interne' ? 'Disque interne' : /^[0-9A-F]{4}-?[0-9A-F]{4}([0-9A-F]{8})?$/i.test(n) ? 'Disque de jeux' : n;   // disque sans nom : monté sous son UUID
+    hset('disk', (d.disks || []).slice(0, 4).map(k => '<div class="hl"><span>' + hesc(dname(k.name)) + '</span><b>' + go(k.free) + ' <small>libres sur ' + go(k.total) + '</small></b></div>' + hbar(100 - 100 * k.free / k.total, k.free / k.total < .1 ? 'crit' : 'blue')).join(''));
+    const pd = (d.pads || [])[0];
+    hset('pad', pd ? '<div class="hpad">' + ring(pd.pct, 'bat ' + (pd.pct <= 15 ? 'crit' : ''), hi('pad')) + '<div><b>DualSense</b><span>' + pd.pct + ' % · ' + ({ Charging: 'en charge', Full: 'chargée', Discharging: 'sur batterie' }[pd.status] || 'connectée') + '</span></div></div>' : null);
+  };
+  // sélection dans les cartes : éléments [data-go] du panneau affiché, déplacement vers le plus proche dans la direction
+  const hubItems = () => hub && hubOn ? [...hub.querySelectorAll('.hp' + hubOn + ' [data-go]')].filter(x => x.offsetParent !== null || x.getClientRects().length) : [];
+  const hubCur = () => { const l = hubItems(); return l.find(x => x.dataset.k === hubSel) || l[0]; };
+  const hubMark = () => {
+    if (!hub) return;
+    const c = hubIn ? hubCur() : null; if (c) hubSel = c.dataset.k;
+    for (const x of hub.querySelectorAll('.sel')) if (x !== c) x.classList.remove('sel');
+    if (c) c.classList.add('sel');
+  };
+  const hubMove = b => {
+    const c = hubCur(); if (!c) { setIn(false); return; }
+    const a = c.getBoundingClientRect(), v = b === UP || b === DOWN, back = b === UP || b === LEFT;
+    let best = null, bs = 1e9;
+    for (const x of hubItems()) {
+      if (x === c) continue;
+      const q = x.getBoundingClientRect(), g = v ? (back ? a.top - q.bottom : q.top - a.bottom) : (back ? a.left - q.right : q.left - a.right);
+      if (g < -2) continue;
+      const side = v ? Math.max(0, q.left - a.right, a.left - q.right) : Math.max(0, q.top - a.bottom, a.top - q.bottom);
+      if (v && side) continue;                                   // haut / bas : on reste dans la colonne
+      const n = g + 2 * side + .05 * Math.abs(v ? q.left - a.left : q.top - a.top);
+      if (n < bs) { bs = n; best = x; }
+    }
+    if (best) { hubSel = best.dataset.k; hubMark(); navSound(); }
+    else if (b === UP) { setIn(false); navSound(); }
+    else if (b === RIGHT && homeSel === 1) { hubSel = ''; sweep(1); setHome(2); hubMark(); navSound(); }   // bord droit de l'Accueil -> Succès
+    else if (b === LEFT && homeSel === 2) { hubSel = ''; sweep(-1); setHome(1); hubMark(); navSound(); }
+  };
+  // Steam laisse en haut une discussion ouverte pendant que son volet est encore fermé : on descend au dernier message
+  const chatEnd = () => {
+    try {
+      const t = SteamUIStore.WindowStore.GamepadUIMainWindowInstance.m_FocusNavContext.m_rgGamepadNavigationTrees.map(x => x && x.m_window).find(w => w && w.document && /^QuickAccess/.test(w.document.title));
+      for (const e of t.document.querySelectorAll('.chatHistoryScroll')) if (e.clientHeight && !e.scrollTop) e.scrollTop = e.scrollHeight;
+    } catch (e) {}
+  };
+  const hubGo = x => {
+    if (!x) return;
+    const [w, id] = x.dataset.go.split(':'), nav = q => DFL.Navigation.Navigate(q);
+    if (w === 'play') { const a = appStore.GetAppOverviewByAppID(+id); if (!a) return; if (a.installed === false || (a.BIsShortcut && !a.BIsShortcut() && !(a.local_per_client_data && a.local_per_client_data.installed))) nav('/library/app/' + id); else SteamClient.Apps.RunGame(String(a.m_gameid || id), '', -1, 100); }
+    else if (w === 'pad') nav('/settings/controller/:type/:controllerIndex');
+    else if (w === 'disk') nav('/settings/storage');
+    else if (w === 'down') nav('/library/downloads');
+    else if (w === 'pal') { const f = [...friendStore.allFriends].find(q => String(q.m_unAccountID) === id); if (f) { f.OpenChatDialog(g_FriendsUIApp.GetDefaultBrowserContext()); for (const ms of [500, 1000, 1700]) win.setTimeout(chatEnd, ms); } }
+    else if (w === 'tro') nav(TROPHY_PATH);
+    else if (w === 'kyty') nav(TROPHY_PATH + '/kyty/' + id);
+    else if (w === 'steam') nav(TROPHY_PATH + '/steam/' + id);
+  };
+  const onHubClick = e => { const x = e.target.closest && e.target.closest('.ps5-hub [data-go]'); if (x) { block(e); hubGo(x); } };   // souris / tactile
+  // panneau Succès : trophées Kyty + succès Steam des derniers jeux joués
+  const hubTrophies = async () => {
+    const k = await kytyTrophies(); kyty = k; kytyAt = Date.now(); cardDraw();
+    const s = steamTrophies(), got = [], next = [], G = ['platinum', 'gold', 'silver', 'bronze'];
+    for (const g of k) {
+      const pic = t => t.icon ? TROPHY_BASE + g.id + '/' + t.id + '.png' : '';
+      for (const t of g.got) got.push({ go: 'kyty:' + g.id, n: t.name || 'Trophée n° ' + t.id, game: g.name, img: pic(t), t: +t.t || 0, gr: t.grade });
+      for (const t of g.prog) if (t.target && !t.hidden) next.push({ go: 'kyty:' + g.id, n: t.name, game: t.detail || g.name, img: pic(t), v: t.v, max: t.target, gr: t.grade });
+    }
+    const st = await steamStarted(s);
+    for (const g of st) {
+      for (const t of g.got) got.push({ go: 'steam:' + g.appid, n: t.name, game: g.name, img: t.img, t: +t.t || 0, gr: t.grade });
+      for (const t of g.prog) if (!t.hidden) next.push({ go: 'steam:' + g.appid, n: t.name, game: t.detail || g.name, img: t.img, v: t.v, max: t.target, gr: t.grade });
+    }
+    const four = gradeCount([...k, ...st]);
+    const cups = G.map(c => [c, four[c]]);
+    const nK = k.reduce((a, g) => a + g.got.length, 0), nS = s.reduce((a, g) => a + g.n, 0);
+    const beg = s.filter(g => g.n), sum = nK + nS, all = beg.reduce((a, g) => a + g.total, 0) + k.reduce((a, g) => a + (g.total || g.got.length), 0), pct = all ? 100 * sum / all : 0;
+    const L = { platinum: 'Platine', gold: 'Or', silver: 'Argent', bronze: 'Bronze' }, line = (a, b) => '<div class="hl"><span>' + a + '</span><b>' + b + '</b></div>';
+    hset('tro', '<div class="hcups">' + cups.map(([c, n]) => '<div class="' + c + '">' + hi('cup') + '<b>' + n + '</b><span>' + L[c] + '</span></div>').join('') + '</div>' +
+      line('PS5 (Kyty)', nK) + line('Steam', nS) + line('Jeux commencés', beg.length + k.filter(g => g.got.length).length) + line('Jeux à 100 %', s.filter(g => g.n === g.total).length + k.filter(g => g.total && g.got.length === g.total).length) +
+      '<div class="hend">' + line('Progression générale', Math.round(pct) + ' %') + hbar(pct, 'white') + '<p>Appuie sur A pour voir tous tes succès</p></div>', 'Total : ' + sum);
+    const row = (x, sub, bar) => '<div class="hrow" data-k="' + (bar ? 'n' : 'r') + hesc(x.go + x.n) + '" data-go="' + x.go + '"><i class="pic" style="background-image:url(&quot;' + hesc(x.img) + '&quot;)"></i><div><b>' + (x.gr ? '<u class="' + x.gr + '">' + hi('cup') + '</u>' : '') + hesc(x.n) + '</b><span>' + hesc(sub) + '</span>' + (bar || '') + '</div></div>', num = v => Math.round(v).toLocaleString('fr-FR');
+    hset('recent', got.length ? got.sort((a, b) => b.t - a.t).slice(0, 6).map(x => row(x, x.game + ' · ' + (x.t ? ago(x.t) : ''))).join('') : '<p class="none">Aucun succès pour le moment</p>');
+    hset('next', next.length ? next.sort((a, b) => b.v / b.max - a.v / a.max).slice(0, 6).map(x => row(x, num(x.v) + ' / ' + num(x.max) + ' · ' + x.game, hbar(100 * x.v / x.max, 'white'))).join('') : null);
+  };
+  const hubTick = async () => {
+    if (!hubOn || hubBusy || doc.hidden || doc.documentElement.classList.contains('ps5-ingame') || doc.documentElement.classList.contains('ps5-idle') || !hubBuild()) return;
+    hubBusy = true;
+    try {
+      const now = Date.now();
+      if (hubOn === '2') { if (now - hubTro > 60000) { hubTro = now; await hubTrophies(); } }
+      else {
+        if (now - hubSlow > 20000) { hubSlow = now; lastGame(); pals(); }
+        downs();
+        let d = null; try { const x = await win.fetch(HUB_API, { cache: 'no-store', signal: AbortSignal.timeout(3000) }); if (x.ok) d = await x.json(); } catch (e) {}
+        board(d);
+      }
+    } catch (e) { console.warn('[PS5 Nav] hub', e); }
+    hubBusy = false;
+  };
+  const hubSet = v => { if (!v) setIn(false); if (v === hubOn) return; hubOn = v; put(doc.documentElement, 'data-ps5-hub', v); if (v) hubTick(); };
+  const hubIv = win.setInterval(hubTick, 2000);
   let appTimer = null;
   const tags = () => {
     let app = '', uninst = '', lib = '', home = '';
@@ -198,13 +525,13 @@ function ps5navInstall(win, log) {
         if (!idx && (t.classList.contains('gpfocuswithin') || t.matches(':focus-within'))) {
           idx = String(i + 1); app = id.split(' ')[0]; lib = t.getAttribute('data-id') === 'GoToLibrary' ? '1' : '';
           uninst = uninstCls && t.getElementsByClassName(uninstCls).length ? '1' : '';
-          if (homeSel) { if (i === 0 && !lib) { home = '1'; idx = app = uninst = ''; } else homeSel = false; }
+          if (homeSel) { if (i === 0 && !lib) { home = String(homeSel); idx = app = uninst = ''; } else homeSel = 0; }
         }
       }
       put(g, 'data-ps5-idx', idx);
       // la tuile sélectionnée reste en 2e position : décalage du carrousel et tuiles passées masquées
       if (idx) { const k = +idx; if (lastIdx && k !== lastIdx) motion(k > lastIdx ? 1 : -1, kids[k - 1]); lastIdx = k; }
-      const n = idx ? +idx : 0, shift = n > 1 ? String(n - 1) : '0';   // la tuile Accueil compte pour un rang
+      const n = idx ? +idx : 0, shift = String(n);   // les tuiles Accueil et Succès comptent chacune pour un rang
       if (g.style.getPropertyValue('--ps5-shift') !== shift) g.style.setProperty('--ps5-shift', shift);
       for (let i = 0; i < kids.length; i++) put(kids[i], 'data-ps5-past', n && i < n - 2 ? '1' : '');
     }
@@ -214,6 +541,9 @@ function ps5navInstall(win, log) {
     put(doc.documentElement, 'data-ps5-uninst', uninst);
     put(doc.documentElement, 'data-ps5-lib', lib);
     put(doc.documentElement, 'data-ps5-home', home);
+    put(doc.documentElement, 'data-ps5-top', carouselCls && doc.getElementsByClassName(carouselCls).length ? '1' : '');   // accueil affiché
+    try { cardFor(app); } catch (e) {}
+    try { hubSet(home || (hubOn && !app && !lib && doc.documentElement.hasAttribute('data-ps5-top') ? hubOn : '')); } catch (e) {}
     put(doc.documentElement, 'data-ps5-settings', settingsCls && doc.getElementsByClassName(settingsCls).length ? '1' : '');   // page Paramètres (titre de la barre du haut)
     if (topCls) for (const c of doc.getElementsByClassName(topCls)) put(c, 'data-ps5-cap', ids(c));
     for (const o of doc.getElementsByClassName(OFFERS)) if (o.parentElement) put(o.parentElement, 'data-ps5-hide', '1');
@@ -335,7 +665,7 @@ function ps5navInstall(win, log) {
   // petites pages : [chemin, nom posé dans html[data-ps5-page]] ; titres et styles dans pages.css
   const PAGES = [[/^\/media/, 'media'], [/^\/library\/app\/\d+\/achievements/, 'succes'], [/^\/(app\/\d+\/controllerconfigurator|standalonecontrollerconfigurator|controller\/)/, 'manette'],
     [/^\/about/, 'apropos'], [/^\/accessibility/, 'accessibilite'], [/^\/colorsettings/, 'couleurs'], [/^\/invites/, 'contacts'], [/^\/workshop/, 'workshop'], [/^\/console/, 'console'],
-    [/^\/cssloader\//, 'themes'], [/^\/decky\/store/, 'plugins'], [/^\/notes\//, 'notes'], [/^\/chat/, 'chat']];
+    [/^\/cssloader\//, 'themes'], [/^\/decky\/store/, 'plugins'], [/^\/notes\//, 'notes'], [/^\/chat/, 'chat'], [/^\/ps5-succes/, 'trophees']];
   const curPath = () => { try { return SteamUIStore.WindowStore.GamepadUIMainWindowInstance.m_history.location.pathname || ''; } catch (e) { return ''; } };
   const pageOf = path => { const m = PAGES.find(x => x[0].test(path)); return m ? m[1] : ''; };
   const ambWant = () => {
@@ -408,14 +738,17 @@ function ps5navInstall(win, log) {
   try { tags(); } catch (e) {}
   try { patchCarousel(); } catch (e) {}
   const touch = () => { lastInput = Date.now(); if (boostOn !== true && !inGame) boostSync(); if (doc.documentElement.classList.contains('ps5-idle')) doc.documentElement.classList.remove('ps5-idle'); };
-  const L = [['vgp_onbuttondown', touch], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
-             ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_onsecondaryaction', onHomeBlock], ['vgp_onoptions', onHomeBlock], ['vgp_onmenu', onHomeBlock], ['pointerdown', onPointer], ['vgp_oncancel', onCancel], ['focusin', onFocus],
+  const gearCls = '_6wYSYVl65Jg-';   // bouton « Paramètres Internet » de Steam, dessiné en roue dentée par le thème
+  const onGear = e => { if (e.target.closest && e.target.closest('.FlexGrowUniversalSearch .' + gearCls)) { block(e); DFL.Navigation.Navigate('/settings'); } };
+  const L = [['vgp_onok', onGear], ['click', onGear],
+             ['vgp_onbuttondown', touch], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
+             ['click', onHubClick], ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_onsecondaryaction', onHomeBlock], ['vgp_onoptions', onHomeBlock], ['vgp_onmenu', onHomeBlock], ['pointerdown', onPointer], ['vgp_oncancel', onCancel], ['focusin', onFocus],
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); win.clearInterval(slideIv); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); try { stopSlides(); } catch (e) {} mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); win.clearInterval(slideIv); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); try { stopSlides(); } catch (e) {} mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
-      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
+      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-top', 'data-ps5-hub', 'data-ps5-hubin', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
     } catch (e) {}
   };
@@ -566,7 +899,8 @@ var index = definePlugin(() => {
   try { attach(); } catch (e) { console.warn('[PS5 Nav]', e); }
   try { soundsOn(); } catch (e) { console.warn('[PS5 Nav] sons', e); }
   if (timer) clearInterval(timer);
-  timer = setInterval(attach, 2000);
+  const tick = () => { attach(); try { trophyOn(); } catch (e) { console.warn('[PS5 Nav] succès', e); } };
+  tick(); timer = setInterval(tick, 2000);
   return {
     name: 'PS5 Nav',
     title: 'PS5 Nav',
@@ -575,6 +909,7 @@ var index = definePlugin(() => {
     onDismount() {
       clearInterval(timer); timer = null;
       try { soundsOff(); } catch (e) {}
+      try { trophyOff(); } catch (e) {}
       try { menuDetach(); } catch (e) {}
       try { if (boostApi) boostApi.call('set_ui_boost', false).catch(() => {}); } catch (e) {}
       boostOn = null;

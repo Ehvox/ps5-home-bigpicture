@@ -14,6 +14,18 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-ambient.py [graine]` (densité, tailles, vitesses en tête du script).
 - **Tuile « Accueil »** : sélectionnée au démarrage, aucun jeu mis en avant ; fond sombre à particules dorées quand
   aucun jeu n'est sélectionné (`src/ambient.css`, généré par `ps5-ambient.py`).
+- **Accueil, façon hub de bienvenue** (plugin) : sous la rangée, des cartes. Sur Accueil : reprendre le dernier jeu,
+  téléchargement en cours, amis en ligne et, avec une source de mesures locale (voir « Cartes de mesures »), BC-250 (CPU, GPU,
+  mémoire), stockage et manette. Sur Succès : trophées, derniers débloqués, bientôt débloqués. Discrètes (47 %) tant qu'on reste sur la rangée, pleines dès qu'on descend dessus
+  avec Bas ; A ouvre ce que montre la carte (la carte BC-250 se survole mais n'ouvre rien).
+- **Succès** (plugin) : tuile à côté d'Accueil et page `/ps5-succes` : succès des jeux Steam et trophées des jeux
+  [KytyPS5-Native](https://github.com/superkeka/KytyPS5-Native), avec une page par jeu et une carte d'avancement sous chaque jeu.
+  Steam n'a pas de grades : ils sont déduits de la part de joueurs qui ont débloqué le succès (moins de 5 % platine,
+  moins de 15 % or, moins de 30 % argent, sinon bronze ; seuils dans `gradeOf`, `plugin-src/ps5nav.js`).
+- **Barre du haut** : titre à gauche, icônes et heure à droite, aux dimensions de la PS5.
+- **Amis et chat** : panneau latéral (`src/quickaccess.css`) et conversations en bulles (`src/pages.css`). Les bulles sont une
+  interprétation, pas une copie de la PS5.
+- **Notifications** en haut à droite : `src/toasts.css`, `src/toasts-sp.css`.
 - **Paramètres, compte et petites pages** : `src/settings.css` et `src/pages.css` (médias, succès, manette, à propos,
   accessibilité, couleurs, contacts, chat, notes, console, workshop, boutiques CSS Loader et Decky), avec leur titre en haut.
 - **Vidéo de démarrage** (plugin) : fondu de la vidéo vers l'accueil, commencé avant sa fin. La vidéo n'est pas fournie
@@ -83,6 +95,32 @@ sudo bash install-ps5nav.sh --revert   # retire (BC-250 : remet aussi CPU schedu
 Le dossier du plugin appartient à root (sa partie Python tourne en root), seul `dist/` reste à l'utilisateur.
 `dist/index.js` est au format IIFE (chargé par eval par Decky, `package.json` sans `"type": "module"`).
 Source lisible : `plugin-src/ps5nav.js` (le plugin n'a pas d'étape de build : `plugin/PS5-Nav/dist/index.js`).
+
+## Succès et trophées
+- **Jeux Steam** : rien à régler. Les pourcentages viennent de l'API publique de Steam
+  (`GetGlobalAchievementPercentagesForApp`) : seul l'identifiant du jeu est envoyé, la réponse est gardée 7 jours.
+- **Jeux KytyPS5** (facultatif) : créer `succes/index.json` sur le modèle de `succes.exemple.json`, puis relancer
+  `ps5-theme-build.py`. `id` : identifiant du jeu (PPSA…) ; `appid` : identifiant du raccourci dans Steam ; `also` : autres
+  raccourcis du même jeu ; `file` : fichier écrit par l'émulateur, lu sous `~/.local/share/KytyPS5-Native/data/_Trophies`
+  (jamais modifié).
+- **Noms et icônes des trophées** (facultatif) : `ps5-trophees.py` les lit dans votre propre copie du jeu. Ils appartiennent à
+  l'éditeur : le dossier `succes/` est ignoré par git et aucun n'est fourni ici.
+
+## Cartes de mesures
+Les cartes « BC-250 », « Stockage » et « Manette » interrogent `http://127.0.0.1:8250/api` toutes les 2 s quand la tuile Accueil est sélectionnée
+(`HUB_API` dans `plugin-src/ps5nav.js`). Aucun serveur n'est fourni ; sans réponse, ces cartes sont masquées.
+Pour en faire un, répondre en JSON avec l'en-tête `Access-Control-Allow-Origin: https://steamloopback.host` :
+
+| Champs | Contenu |
+|---|---|
+| `cpu_c`, `gpu_c` | températures (°C) |
+| `cpu_mhz`, `cpu_oc`, `cpu_usage` | fréquence, fréquence maximale (MHz), charge (%) |
+| `gpu_mhz`, `gpu_limit`, `gpu_target`, `gpu_busy`, `gpu_mv` | fréquence, limite, cible (MHz), charge (%), tension (mV) |
+| `gpu_w`, `ppt_peak` | puissance CPU + GPU et son pic (W) |
+| `ram_avail_mb`, `ram_total_mb`, `gtt_mb` | mémoire (Mio) ; la GTT est affichée sur 14 Go |
+| `alerts` | liste, vide si tout va bien |
+| `disks` | `[{"name", "total", "free"}]` en octets (`Interne` = disque système) |
+| `pads` | `[{"pct", "status"}]`, `status` : `Charging`, `Full` ou `Discharging` |
 
 ## Vidéo de démarrage
 L'animation de la PS5 appartient à Sony : elle n'est pas dans ce dépôt. Pour utiliser la vidéo de votre choix, convertissez-la

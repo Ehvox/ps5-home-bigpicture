@@ -50,3 +50,41 @@ html[data-ps5-page="chat"] .chatHeader .{{#CKeTo7GUttw-}} { background: transpar
 html[data-ps5-page="succes"] .{{#NYhhgdwnhZQ-}} { backdrop-filter: none !important; }
 html[data-ps5-page="succes"] :is(.{{#HEEsuypcul0-}}, .{{#Syca5vmthuQ-}}) { background: rgba(255,255,255,.07) !important; border-radius: 12px !important; }
 html[data-ps5-page="succes"] .{{#CUrvQemWr-k-}} { background: rgba(255,255,255,.12) !important; border-radius: 18px !important; }
+
+/* page « Succès » de PS5 Nav (tuile de l'accueil) */
+html[data-ps5-page="trophees"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Succès"; }
+.ps5-tro { position: absolute; inset: 40px 0 0; overflow-y: auto; padding: 14px 90px 60px; box-sizing: border-box; font-family: "Noto Sans", "Motiva Sans", sans-serif; color: #fff; scroll-padding: 90px; }
+.ps5-tro::-webkit-scrollbar { display: none; }
+.ps5-tro h1 { margin: 0; font-weight: 300; font-size: 30px; line-height: 1.3; }
+.ps5-tro h2 { margin: 24px 0 8px; font-weight: 400; font-size: 15px; line-height: 1.3; color: rgba(255,255,255,.62); }
+.ps5-tro p { margin: 4px 0 0; font-size: 15px; color: rgba(255,255,255,.7); }
+.ps5-tro-head { display: flex; align-items: center; gap: 34px; padding: 14px 18px; }
+.ps5-tro-stat b { display: block; font-weight: 300; font-size: 34px; line-height: 1.15; }
+.ps5-tro-stat span { font-size: 14px; color: rgba(255,255,255,.65); }
+.ps5-tro-row { display: flex; align-items: center; gap: 18px; padding: 10px 18px; margin-bottom: 6px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.ps5-tro-row.gpfocus { background: rgba(255,255,255,.15); box-shadow: 0 0 0 2px rgba(255,255,255,.92), 0 0 16px rgba(255,255,255,.14); }
+.ps5-tro-img { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 9px; background: rgba(255,255,255,.08) center / cover no-repeat; }
+.ps5-tro-txt { flex: 1 1 auto; min-width: 0; }
+.ps5-tro-txt b { display: block; font-weight: 400; font-size: 18px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps5-tro-txt span { font-size: 13px; color: rgba(255,255,255,.6); }
+.ps5-tro-row em { flex: 0 0 auto; font-style: normal; font-size: 15px; color: rgba(255,255,255,.8); }
+.ps5-tro-bar { height: 4px; margin-top: 7px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
+.ps5-tro-bar i { display: block; height: 100%; border-radius: 2px; background: #fff; }
+.ps5-tro-cup { flex: 0 0 auto; width: 44px; height: 44px; opacity: .4; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 8h18v12a9 9 0 0 1-18 0z'/%3E%3Cpath d='M15 12H8c0 7 2.5 10.5 7.6 11M33 12h7c0 7-2.5 10.5-7.6 11'/%3E%3Cpath d='M24 29v6M16.5 40c0-3.5 3-5 7.5-5s7.5 1.5 7.5 5z'/%3E%3C/svg%3E") no-repeat center / 34px; }
+.ps5-tro-cup.on { opacity: 1; }
+.ps5-tro-cup.big { width: 72px; height: 72px; background-size: 66px; }
+html[data-ps5-page="trophees"] .{{#bXqaBMkoZYQ-}} { outline: none !important; }
+.ps5-tro-img.off { filter: grayscale(1); opacity: .5; }
+.ps5-tro-row .ps5-tro-cup { width: 56px; height: 56px; }
+.ps5-tro-row em u { text-decoration: none; font-size: 13px; padding: 3px 11px; margin-right: 14px; border-radius: 12px; background: rgba(255,255,255,.10); }
+.ps5-tro-row em u.bronze { color: #e0a070; }
+.ps5-tro-row em u.silver { color: #d3d9e2; }
+.ps5-tro-row em u.gold { color: #f2cd62; }
+.ps5-tro-row em u.platinum { color: #a9d3f5; }
+/* grades : quatre coupes en tête de la page Succès, détail par jeu */
+.ps5-tro .platinum { color: #a9d3f5; } .ps5-tro .gold { color: #f2cd62; } .ps5-tro .silver { color: #d3d9e2; } .ps5-tro .bronze { color: #e0a070; }
+.ps5-tro-four { margin-left: auto; display: flex; gap: 30px; text-align: center; }
+.ps5-tro-four i { display: block; width: 46px; height: 46px; margin: 0 auto; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.5 4h9v6a4.5 4.5 0 0 1-9 0z' fill='%23000' fill-opacity='.35'/%3E%3Cpath d='M7.5 6H4c0 3.5 1.3 5.200 3.800 5.500M16.500 6H20c0 3.500-1.300 5.200-3.800 5.500M12 14.500V18M8 20.500c0-1.700 1.500-2.500 4-2.500s4 .8 4 2.500z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ps5-tro-four b { display: block; font-weight: 400; font-size: 20px; line-height: 1.3; color: #fff; }
+.ps5-tro-four span { font-size: 13px; color: rgba(255,255,255,.65); }
+.ps5-tro-txt span u { text-decoration: none; margin-right: 14px; font-size: 13.500px; }

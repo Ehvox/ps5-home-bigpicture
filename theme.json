@@ -1,9 +1,9 @@
 {
   "name": "PS5 Home",
-  "version": "v2.0",
+  "version": "v2.7",
   "author": "Ehvox",
   "target": "Home",
-  "description": "Accueil, page d'un jeu et menu du bouton PS façon PS5 (construit par ps5-theme-build.py).",
+  "description": "Accueil, page d'un jeu, menus, amis, notifications et succès façon PS5 (construit par ps5-theme-build.py).",
   "manifest_version": 9,
   "inject": {
     "home.css": [
@@ -19,6 +19,18 @@
       "SP"
     ],
     "pages.css": [
+      "SP"
+    ],
+    "quickaccess.css": [
+      "QuickAccess"
+    ],
+    "toasts.css": [
+      "notificationtoasts.*"
+    ],
+    "toasts-sp.css": [
+      "SP"
+    ],
+    "hub.css": [
       "SP"
     ],
     "footer.css": [

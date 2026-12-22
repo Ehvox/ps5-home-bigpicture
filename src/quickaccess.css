@@ -1,0 +1,58 @@
+/* Volet de droite de Steam façon Game Base PS5 (couleurs relevées sur la capture officielle du PlayStation Blog, 02/2022) :
+   panneau presque noir, avatars ronds avec point d'état, noms fins, traits sous les noms, onglet choisi encadré de blanc. */
+.{{#QC-urYkMmYw-}} { background: linear-gradient(180deg, #15181d 0%, #181b1f 55%, #1d2024 100%) !important; border-radius: 12px 0 0 12px; font-family: "Noto Sans", "Motiva Sans", sans-serif; }
+/* onglets de gauche */
+.{{#TjZx2D7-FNc-}} { border-radius: 4px; margin: 0 4px; width: 40px !important; height: 44px !important; color: rgba(255,255,255,.42) !important; background: none !important; }
+.{{#TjZx2D7-FNc-}} + .{{#TjZx2D7-FNc-}} { margin-top: 14px; }
+.{{#TjZx2D7-FNc-}}.{{#B6ml0O2d8aA-}} { color: #fff !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.{{#TjZx2D7-FNc-}}.gpfocus { color: #fff !important; background: rgba(255,255,255,.08) !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.95); }
+/* liste d'amis */
+[class*="riendlist"][class*="amepadMod"] { background: none !important; border-color: rgba(255,255,255,.07) !important; }
+[class*="abHeade"] { font: 300 21px/44px "Noto Sans", sans-serif !important; }
+[class*="riendlist"] [class~="friend"] { position: relative; border-radius: 6px; border-color: transparent !important; box-shadow: none !important; }
+[class*="riendlist"] [class~="friend"]::after { content: ""; position: absolute; left: 58px; right: 10px; bottom: -4px; height: 1px; background: rgba(255,255,255,.16); }
+[class*="riendlist"] [class~="friend"].gpfocus { background: rgba(255,255,255,.08) !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.95) !important; }
+.{{#DiM-YEuAiRQ-}} { color: #fff !important; font-weight: 300 !important; font-family: "Noto Sans", sans-serif !important; }
+.{{#KzNkmPbkAaI-}} { color: rgba(255,255,255,.6) !important; font-family: "Noto Sans", sans-serif !important; }
+/* avatars : ronds, point vert (en ligne ou en jeu), orange (absent), rien (hors ligne) */
+.{{#smhvevvCFp8-}} { position: relative; overflow: visible !important; }
+.{{#SZjygYPGg9E-}} { border-radius: 50% !important; box-shadow: none !important; }
+[class*="vatarFram"] { display: none !important; }
+.{{#EeWmhKXgAF8-}} {
+  display: block !important; position: absolute !important; inset: auto -1px -1px auto !important; z-index: 2; box-sizing: border-box;
+  width: 30% !important; height: 30% !important; min-width: 8px; min-height: 8px; margin: 0 !important; border-radius: 50%;
+  background: #14e27c !important; box-shadow: 0 0 0 2px #181b1f; -webkit-mask: none !important; mask: none !important; opacity: 1 !important;
+}
+.{{#smhvevvCFp8-}}[class*="wayOrSnooz"] .{{#EeWmhKXgAF8-}} { background: #f0a53a !important; }
+.{{#smhvevvCFp8-}}[class~="offline"] .{{#EeWmhKXgAF8-}} { display: none !important; }
+/* discussion : en-tête */
+[class*="hatHeade"][class*="itleBarContaine"], .{{#CKeTo7GUttw-}} { background: none !important; border-left-color: transparent !important; }
+[class*="hatHeade"][class*="itleBarContaine"] { border-bottom: 1px solid rgba(255,255,255,.1) !important; }
+:is([class*="riendActionsButto"], [class*="neOnOneVoiceChatButto"], [class*="nviteAnotherFriendButto"]) { background: rgba(255,255,255,.08) !important; border-radius: 14px !important; }
+:is([class*="riendActionsButto"], [class*="neOnOneVoiceChatButto"], [class*="nviteAnotherFriendButto"]).gpfocus { background: rgba(255,255,255,.2) !important; box-shadow: 0 0 0 2px rgba(255,255,255,.95) !important; }
+[class*="hatHistorySelecto"], .{{#doqBDS-zTtg-}} { background: none !important; }
+[class*="riendChatTypingNotificatio"] { background: linear-gradient(0deg, #1c1f23 62%, rgba(28,31,35,0)) !important; }
+/* discussion : bulles, les autres à gauche avec avatar et nom, moi à droite avec l'heure seule */
+[class*="peakerNam"] { color: #fff !important; font-weight: 400 !important; margin-left: 9px !important; }
+[class*="peakerTimeStam"], [class*="riendChatTimeStam"] { color: rgba(255,255,255,.42) !important; text-transform: none !important; font-weight: 400 !important; }
+[class*="peakerStatu"] { display: none !important; }
+[class*="hatSpeake"][class*="sCurrentUse"] > * { justify-content: flex-end; padding-right: 20px !important; }
+[class*="hatSpeake"][class*="sCurrentUse"] [class*="peakerHoverAre"] { display: none !important; }
+.{{#BSurIEbLTEY-}} { padding-top: 2px !important; padding-bottom: 2px !important; background: none !important; box-shadow: none !important; }
+.{{#BSurIEbLTEY-}} [class*="sgTex"] {
+  width: fit-content; max-width: 460px; box-sizing: border-box; padding: 8px 14px !important; border-radius: 4px 16px 16px 16px;
+  background: rgba(255,255,255,.09); color: rgba(255,255,255,.95) !important; font: 400 14px/20px "Noto Sans", sans-serif !important;
+}
+.{{#BSurIEbLTEY-}}[class*="sCurrentUse"] [class*="sgTex"] { margin-left: auto !important; border-radius: 16px 4px 16px 16px; background: rgba(255,255,255,.19); }
+.{{#BSurIEbLTEY-}} [class*="sgTex"] * { font-style: normal !important; color: inherit; }
+.{{#BSurIEbLTEY-}}.gpfocus [class*="sgTex"] { box-shadow: 0 0 0 2px rgba(255,255,255,.95); }
+/* saisie */
+form.{{#pvP8JT4e7EA-}} { background: rgba(255,255,255,.08) !important; border-radius: 22px !important; box-shadow: none !important; overflow: hidden; }
+form.{{#pvP8JT4e7EA-}}:focus-within { box-shadow: inset 0 0 0 2px rgba(255,255,255,.95) !important; }
+form.{{#pvP8JT4e7EA-}} textarea { padding-left: 18px !important; background: none !important; }
+/* titre de la liste et « zzz » */
+[class*="riendsListSteamDeckTopSectio"] > div:first-child { font: 300 21px/44px "Noto Sans", sans-serif !important; }
+.{{#rALHh8gNXzk-}} { color: rgba(255,255,255,.55) !important; }
+
+/* aide « Maintenez… » (quelques secondes à l'ouverture) : fond du panneau, pour rester lisible sur les bulles */
+[class*="adialMenuExplainerTex"] { background: linear-gradient(0deg, #1c1f23 75%, rgba(28,31,35,0)) !important; padding-top: 12px !important; }

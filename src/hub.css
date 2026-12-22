@@ -1,0 +1,70 @@
+/* PS5 Home : cartes sous les tuiles Accueil et Succès, d'après le « Hub de bienvenue » de la PS5 (contenu : PS5 Nav). */
+.ps5-hub { position: fixed; left: 72px; right: 67px; top: 286px; bottom: 74px; z-index: 1; pointer-events: none; color: #fff; font-family: "Noto Sans", "Motiva Sans", sans-serif; }
+.ps5-hub .hp { position: absolute; inset: 0; display: flex; gap: 20px; opacity: 0; transform: translateY(14px); transition: opacity .26s, transform .4s cubic-bezier(.16,1,.3,1); }
+html[data-ps5-hub="1"] .ps5-hub .hp1, html[data-ps5-hub="2"] .ps5-hub .hp2 { opacity: .47; transform: none; }
+/* discrètes tant qu'on n'est pas descendu dessus (Bas) */
+html[data-ps5-hubin][data-ps5-hub="1"] .ps5-hub .hp1, html[data-ps5-hubin][data-ps5-hub="2"] .ps5-hub .hp2 { opacity: 1; }
+html[data-ps5-hubin] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer { opacity: .5; }
+.{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer { transition: transform .3s cubic-bezier(.16,1,.3,1), opacity .26s; }
+.ps5-hub .hp > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.ps5-hub .hc { box-sizing: border-box; position: relative; border-radius: 8px; background: rgba(17,18,22,.3); transition: background-color .26s; padding: 13px 18px 16px; overflow: hidden; }
+html[data-ps5-hubin] .ps5-hub .hc { background-color: rgba(17,18,22,.86); }
+.ps5-hub .hc.off { display: none; }
+.ps5-hub .hc:is([data-c="last"], [data-c="board"], [data-c="pals"], [data-c="tro"], [data-c="recent"], [data-c="next"]) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.ps5-hub .hb { flex: 1 1 auto; min-height: 0; }
+.ps5-hub header { display: flex; align-items: center; gap: 9px; margin-bottom: 11px; font-size: 16px; line-height: 22px; position: relative; z-index: 1; }
+.ps5-hub header b { font-weight: 600; } .ps5-hub header em { margin-left: auto; font-style: normal; font-weight: 600; }
+.ps5-hub .hi { width: 21px; height: 21px; flex: 0 0 auto; }
+.ps5-hub .hl { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; line-height: 22px; color: rgba(255,255,255,.72); }
+.ps5-hub .hl b { font-weight: 600; color: #fff; white-space: nowrap; } .ps5-hub small { font-size: 12.5px; font-weight: 400; color: rgba(255,255,255,.6); }
+.ps5-hub .hl > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 10px; }
+.ps5-hub .hbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; margin: 4px 0 11px; }
+.ps5-hub .hbar i { display: block; height: 100%; border-radius: 3px; background: #fff; }
+.ps5-hub .hbar.blue i { background: #45a5ff; } .ps5-hub .hbar.green i { background: #3ddc84; } .ps5-hub .hbar.orange i { background: #f0a35c; } .ps5-hub .hbar.violet i { background: #a78bfa; }
+.ps5-hub .hbar.warn i { background: #f2b63c; } .ps5-hub .hbar.crit i { background: #ff5a5f; }
+.ps5-hub .none { margin: 8px 0 0; font-size: 15px; color: rgba(255,255,255,.55); }
+/* reprendre */
+.ps5-hub .hero { position: absolute; inset: 0; background: #15161b center 25% / cover no-repeat; }
+.ps5-hub .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,14,.72) 0%, rgba(10,10,14,0) 32%, rgba(10,10,14,0) 48%, rgba(10,10,14,.88) 100%); }
+.ps5-hub .cap { position: absolute; left: 18px; right: 18px; bottom: 15px; }
+.ps5-hub .cap b { display: block; font-size: 19px; line-height: 27px; font-weight: 600; } .ps5-hub .cap span { font-size: 14px; line-height: 20px; color: rgba(255,255,255,.8); }
+/* anneaux */
+.ps5-hub .hring { position: relative; flex: 0 0 auto; }
+.ps5-hub .hring > svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ps5-hub .hring circle { fill: none; stroke: rgba(255,255,255,.13); stroke-width: 7; } .ps5-hub .hring circle.v { stroke: #3ddc84; stroke-linecap: round; }
+.ps5-hub .hring.warn circle.v { stroke: #f2b63c; } .ps5-hub .hring.crit circle.v { stroke: #ff5a5f; }
+.ps5-hub .hring > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ps5-hub .hrings { display: flex; justify-content: space-around; margin: 0 0 9px; } .ps5-hub .hring.temp { width: 128px; height: 128px; }
+.ps5-hub .hring.temp span { font-size: 13px; line-height: 17px; color: rgba(255,255,255,.65); } .ps5-hub .hring.temp b { font-size: 31px; line-height: 36px; font-weight: 300; }
+.ps5-hub .hgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.ps5-hub .hs span { display: block; font-size: 13px; line-height: 17px; color: rgba(255,255,255,.65); } .ps5-hub .hs b { font-size: 17px; line-height: 22px; font-weight: 600; white-space: nowrap; }
+.ps5-hub .hs .hbar { height: 4px; margin: 2px 0 7px; }
+/* manette */
+.ps5-hub [data-c="pad"] header { display: none; }
+.ps5-hub .hpad { display: flex; align-items: center; gap: 18px; } .ps5-hub .hring.bat { width: 70px; height: 70px; } .ps5-hub .hring.bat .hi { width: 32px; height: 32px; }
+.ps5-hub .hpad b { display: block; font-size: 16px; line-height: 23px; font-weight: 600; } .ps5-hub .hpad span { font-size: 14px; color: rgba(255,255,255,.7); }
+.ps5-hub [data-c="disk"] .hbar:last-child, .ps5-hub [data-c="down"] .hbar { margin-bottom: 2px; }
+/* listes */
+.ps5-hub .hrow { display: flex; align-items: center; gap: 13px; margin-bottom: 12px; } .ps5-hub .hrow > div { flex: 1 1 auto; min-width: 0; }
+.ps5-hub .hrow b, .ps5-hub .hrow span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps5-hub .hrow b { font-size: 16px; line-height: 22px; font-weight: 600; } .ps5-hub .hrow span { font-size: 13px; line-height: 18px; color: rgba(255,255,255,.65); }
+.ps5-hub .hrow .hbar { height: 4px; margin: 4px 0 0; }
+.ps5-hub .pic { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 6px; background: rgba(255,255,255,.08) center / cover no-repeat; }
+.ps5-hub .pic.av { position: relative; width: 42px; height: 42px; border-radius: 50%; } .ps5-hub .pic.av::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: #14e27c; box-shadow: 0 0 0 2.5px #16171b; } .ps5-hub .pic.av.away::after { background: #f0a53a; }
+/* trophées */
+.ps5-hub [data-c="tro"] .hb { display: flex; flex-direction: column; } .ps5-hub [data-c="tro"] .hl { margin-bottom: 7px; }
+.ps5-hub .hcups { display: flex; justify-content: space-between; padding: 14px 10px 24px; text-align: center; } .ps5-hub .hcups .hi { width: 58px; height: 58px; stroke-width: 1.2; }
+.ps5-hub .hcups b { display: block; font-size: 22px; line-height: 30px; font-weight: 600; } .ps5-hub .hcups span { font-size: 13px; color: rgba(255,255,255,.65); }
+.ps5-hub .platinum .hi { color: #a9d3f5; fill: rgba(169,211,245,.28); } .ps5-hub .gold .hi { color: #f2cd62; fill: rgba(242,205,98,.28); } .ps5-hub .silver .hi { color: #d3d9e2; fill: rgba(211,217,226,.25); } .ps5-hub .bronze .hi { color: #e0a070; fill: rgba(224,160,112,.28); }
+.ps5-hub .hend { margin-top: auto; } .ps5-hub .hend p { margin: 6px 0 0; font-size: 13px; color: rgba(255,255,255,.55); }
+/* téléchargement affiché : la place ne suffit plus que pour deux amis */
+.ps5-hub .hc[data-c="down"]:not(.off) ~ .hc[data-c="pals"] .hrow:nth-child(n+3) { display: none; }
+/* sélection : anneau blanc sur une carte, fond clair sur une ligne de liste */
+html[data-ps5-hub="1"] .ps5-hub .hp1 [data-go], html[data-ps5-hub="2"] .ps5-hub .hp2 [data-go] { pointer-events: auto; cursor: pointer; }
+.ps5-hub .hc.sel { box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 0 18px 3px rgba(255,255,255,.18); }
+.ps5-hub .hrow { position: relative; }
+.ps5-hub .hrow.sel::before { content: ""; position: absolute; inset: -5px -10px; border-radius: 8px; background: rgba(255,255,255,.12); box-shadow: 0 0 0 2px rgba(255,255,255,.92); }
+.ps5-hub .hrow > * { position: relative; }
+.ps5-hub [data-go="none"] { cursor: default !important; }   /* carte BC-250 : on passe dessus, mais elle n'ouvre rien */
+/* petite coupe du grade devant le nom d'un succès */
+.ps5-hub .hrow b u { display: inline-block; vertical-align: -3px; margin-right: 7px; text-decoration: none; } .ps5-hub .hrow b u .hi { width: 17px; height: 17px; display: block; stroke-width: 2; }

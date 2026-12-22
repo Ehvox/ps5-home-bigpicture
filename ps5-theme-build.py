@@ -97,6 +97,10 @@ def main():
     keep = os.path.join(OUT, "config_USER.json")          # réglages du thème choisis dans CSS Loader
     if os.path.exists(keep):
         shutil.copy(keep, tmp)
+    # page « Succès » : liste des jeux Kyty + lien vers les trophées enregistrés (lus par PS5 Nav, jamais modifiés)
+    if os.path.exists(os.path.join(HERE, "succes", "index.json")):
+        shutil.copytree(os.path.join(HERE, "succes"), os.path.join(tmp, "succes"))   # index.json + noms et icônes (ps5-trophees.py)
+        os.symlink(os.path.expanduser("~/.local/share/KytyPS5-Native/data/_Trophies"), os.path.join(tmp, "succes", "kyty"))
     shutil.rmtree(OUT, ignore_errors=True); os.rename(tmp, OUT)
     print("écrit :", OUT, sorted(os.listdir(OUT)))
     if "--no-reload" not in sys.argv and not offline:

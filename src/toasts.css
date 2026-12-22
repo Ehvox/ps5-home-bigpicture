@@ -1,0 +1,20 @@
+/* Notifications (ami en ligne, ami en jeu, message, succès…) façon PS5 : carte sombre arrondie, image ronde. Place et taille du cadre : toasts-sp.css. */
+.{{#bEkR8GP-ayA-}} { inset: 12px 24px 12px 16px !important; }
+.{{#kg8VJS07NZk-}} {
+  box-sizing: border-box; width: 100% !important; height: 72px !important; max-height: none !important;
+  display: flex; align-items: center; padding: 0 18px 0 14px;
+  border-radius: 14px; background: linear-gradient(170deg, #25282e, #181b1f) !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08) !important;
+  font-family: "Noto Sans", "Motiva Sans", sans-serif;
+}
+.{{#kg8VJS07NZk-}} .{{#BXKoUPp7c7k-}} { width: 46px; height: 46px; }
+.{{#kg8VJS07NZk-}} .{{#BXKoUPp7c7k-}} > * { width: 46px !important; height: 46px !important; border-radius: 50%; object-fit: cover; }
+.{{#kg8VJS07NZk-}} .{{#f0Hsd0awDV4-}} { align-self: flex-end; width: 12px; height: 12px; margin: 0 0 13px -12px; border-radius: 50%; box-shadow: 0 0 0 3px #1d2025; -webkit-mask: none !important; mask: none !important; }
+.{{#kg8VJS07NZk-}} .{{#f0Hsd0awDV4-}}.ingame { background-color: #14e27c; }
+.{{#kg8VJS07NZk-}} .{{#f0Hsd0awDV4-}}.online { background-color: #14e27c; }
+.{{#kg8VJS07NZk-}} .{{#f0Hsd0awDV4-}}.awayOrSnooze { background-color: #f0a53a; }
+.{{#kg8VJS07NZk-}} .{{#vjeKRorxqWY-}} { flex: 1 1 auto; margin: 0 0 0 15px; }
+.{{#kg8VJS07NZk-}} .{{#UWjdKshdhD8-}} { height: 22px; line-height: 22px; align-items: center; }
+.{{#kg8VJS07NZk-}} .{{#RZ1644uUH-k-}} { font: 600 15px/22px "Noto Sans", "Motiva Sans", sans-serif; }
+.{{#kg8VJS07NZk-}} .{{#_5LTIC-a3DVw-}} { font: 400 13.5px/19px "Noto Sans", "Motiva Sans", sans-serif; color: rgba(255,255,255,.72); }
+.{{#kg8VJS07NZk-}} .{{#_5LTIC-a3DVw-}} * { color: inherit; font-size: inherit; }
