@@ -58,7 +58,11 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   sur PS5) et les particules restent visibles sur les jeux. Estimés, faute de mesure : le voile du tiers gauche et du bas, et le
   sens du fondu vers la droite (symétrique de celui vers la gauche). Délais : `BG_WAIT` et `INFO_WAIT` dans `plugin-src/ps5nav.js`.
   Illustrations : version haute définition du CDN de Steam (1240 px de haut) si elle existe, sinon celle de Steam.
-  Les anciennes images `<appid>_bg1..8` (diaporama des versions 1.1 à 2.8) ne sont plus utilisées.
+- **Choix de l'arrière-plan de chaque jeu** (plugin) : sur un jeu, Bas puis deux fois Droite jusqu'au bouton image, ✕ ouvre une rangée
+  de vignettes avec aperçu en direct ; ✕ garde, ○ annule, « D'origine » remet l'illustration de base. Images proposées : les vôtres,
+  `<appid>_bg1.jpg` … `_bg12.jpg` (ou `.png`, numéros qui se suivent, 1920x1080 conseillé) dans le dossier des illustrations perso de Steam
+  (`~/.local/share/Steam/userdata/<id>/config/grid/`), puis les captures du Magasin pour les jeux Steam. Rien n'est stocké dans ce dépôt.
+- **Cartes d'Accueil et Succès** : dégradé mesuré sur l'image officielle du menu principal PS5, ici à 50 % d'opacité (`src/hub.css`).
 - **Menu du bouton PS** : menu principal de Steam en carte PS5 (pseudo + pastille en ligne, rangées hautes, séparateurs,
   contour blanc sur la sélection, icônes dessinées pour le thème). `src/mainmenu.css` (fenêtre « MainMenu ») ;
   `src/mainmenu-sp.css` élargit la vue du menu (Steam la cale sur un élément de Big Picture) et éclaircit le fond derrière.

@@ -179,6 +179,7 @@ function ps5navInstall(win, log) {
     if (s) infoShow();
     doc.documentElement.classList.toggle('ps5nav-play', s === 1);
     doc.documentElement.classList.toggle('ps5nav-more', s === 2);
+    doc.documentElement.classList.toggle('ps5nav-bg', s === 3);
   };
   const homeTile = el => {
     const t = el && el.closest && el.closest('.ReactVirtualized__Grid__innerScrollContainer > div');
@@ -203,9 +204,10 @@ function ps5navInstall(win, log) {
   const onHome = el => { const t = homeSel && homeTile(el); return !!t && firstTile(t); };
   const setHome = v => { homeSel = v; try { tags(); ambTick(); } catch (e) {} };
   const navSound = () => { try { if (window.settingsStore && settingsStore.settings && settingsStore.settings.enable_ui_sounds === false) return; if (!sndUrls) return; const a = new Audio(sndUrls.deck_ui_navigation); a.volume = .5; a.play().catch(() => {}); } catch (e) {} };
-  const onHomeBlock = e => { if (onHome(e.target)) block(e); };   // A, X, Y, Options : sans effet sur la tuile Accueil
+  const onHomeBlock = e => { if (pick || onHome(e.target)) block(e); };   // A, X, Y, Options : sans effet sur la tuile Accueil
   const onPointer = e => { const t = homeTile(e.target); if (t && homeSel) setHome(0); };
   const onDir = e => {
+    if (pick) { block(e); const k = e.detail && e.detail.button; if (k === LEFT || k === RIGHT) pickMove(k === RIGHT ? 1 : -1); return; }
     const t = homeTile(e.target); if (!t) { if (state) set(0); return; }
     const b = e.detail && e.detail.button;
     if (firstTile(t) && t.getAttribute('data-id') !== 'GoToLibrary') {
@@ -227,18 +229,22 @@ function ps5navInstall(win, log) {
     if (b === UP) set(0);
     else if (state === 1 && b === RIGHT) set(2, t);
     else if (state === 2 && b === LEFT) set(1, t);
+    else if (state === 2 && b === RIGHT) set(3, t);
+    else if (state === 3 && b === LEFT) set(2, t);
   };
   const onOk = e => {
+    if (pick) { block(e); pickClose(true); return; }
     if (onHome(e.target)) { block(e); if (hubIn) hubGo(hubCur()); else if (homeSel === 2) DFL.Navigation.Navigate(TROPHY_PATH); return; }
     if (!state || !homeTile(e.target)) return;
     block(e);
+    if (state === 3) { pickOpen(infoApp); return; }   // choisir l'arrière-plan
     const a = appOf(tile || homeTile(e.target)); const s = state; set(0);
     if (!a.appid) return;
     log && log('ok', s, a.appid, a.installed);
     if (s === 2 || !a.installed) openPage(a);           // « … » ou jeu non installé : page du jeu
     else SteamClient.Apps.RunGame(String(a.ov && a.ov.m_gameid || a.appid), '', -1, 100);  // « Jouer »
   };
-  const onCancel = e => { if (hubIn && onHome(e.target)) { block(e); setIn(false); navSound(); return; } if (state && homeTile(e.target)) { block(e); set(0); } };
+  const onCancel = e => { if (pick) { block(e); pickClose(false); return; } if (hubIn && onHome(e.target)) { block(e); setIn(false); navSound(); return; } if (state && homeTile(e.target)) { block(e); set(0); } };
   // nœud de navigation Steam d'un élément (pour lui rendre le focus manette)
   const navNode = el => {
     try {
@@ -507,7 +513,7 @@ function ps5navInstall(win, log) {
     const L = { platinum: 'Platine', gold: 'Or', silver: 'Argent', bronze: 'Bronze' }, line = (a, b) => '<div class="hl"><span>' + a + '</span><b>' + b + '</b></div>';
     hset('tro', '<div class="hcups">' + cups.map(([c, n]) => '<div class="' + c + '">' + hi('cup') + '<b>' + n + '</b><span>' + L[c] + '</span></div>').join('') + '</div>' +
       line('PS5 (Kyty)', nK) + line('Steam', nS) + line('Jeux commencés', beg.length + k.filter(g => g.got.length).length) + line('Jeux à 100 %', s.filter(g => g.n === g.total).length + k.filter(g => g.total && g.got.length === g.total).length) +
-      '<div class="hend">' + line('Progression générale', Math.round(pct) + ' %') + hbar(pct, 'white') + '<p>Appuie sur A pour voir tous tes succès</p></div>', 'Total : ' + sum);
+      '<div class="hend">' + line('Progression générale', Math.round(pct) + ' %') + hbar(pct, 'white') + '<p>Appuie sur ✕ pour voir tous tes succès</p></div>', 'Total : ' + sum);
     const row = (x, sub, bar) => '<div class="hrow" data-k="' + (bar ? 'n' : 'r') + hesc(x.go + x.n) + '" data-go="' + x.go + '"><i class="pic" style="background-image:url(&quot;' + hesc(x.img) + '&quot;)"></i><div><b>' + (x.gr ? '<u class="' + x.gr + '">' + hi('cup') + '</u>' : '') + hesc(x.n) + '</b><span>' + hesc(sub) + '</span>' + (bar || '') + '</div></div>', num = v => Math.round(v).toLocaleString('fr-FR');
     hset('recent', got.length ? got.sort((a, b) => b.t - a.t).slice(0, 6).map(x => row(x, x.game + ' · ' + (x.t ? ago(x.t) : ''))).join('') : '<p class="none">Aucun succès pour le moment</p>');
     hset('next', next.length ? next.sort((a, b) => b.v / b.max - a.v / a.max).slice(0, 6).map(x => row(x, num(x.v) + ' / ' + num(x.max) + ' · ' + x.game, hbar(100 * x.v / x.max, 'white'))).join('') : null);
@@ -604,14 +610,15 @@ function ps5navInstall(win, log) {
   };
   // image prête à afficher : version 2x du Magasin (1240 px de haut) si elle existe, sinon celle de Steam (620 px)
   const load = u => { const i = new win.Image(); i.src = u; return i.decode().then(() => i); };
-  const bgImg = id => {
+  const bgImg = (id, stockOnly) => {
     let c = bgCache.get(id); if (c) return c;
     const u = heroUrl(id), m = /\/libraryhero\/(\d+\/(?:[0-9a-f]+\/)?)library_hero\.jpg/.exec(u);
     c = { img: null, any: null };
-    const keep = i => { c.img = i; return i; };
+    const keep = i => { c.img = i; return i; }, own = !stockOnly && bgChoices()[id];
     const low = () => u ? load(u).then(i => { if (!c.img) c.img = i; return i; }) : Promise.reject(new Error('sans illustration'));
-    c.any = m ? Promise.any([load('https://shared.steamstatic.com/store_item_assets/steam/apps/' + m[1] + 'library_hero_2x.jpg').then(keep), new Promise(r => win.setTimeout(r, 700)).then(low)]) : low();
-    if (m) low().catch(() => {});
+    const stock = () => { if (m) low().catch(() => {}); return m ? Promise.any([load('https://shared.steamstatic.com/store_item_assets/steam/apps/' + m[1] + 'library_hero_2x.jpg').then(keep), new Promise(r => win.setTimeout(r, 700)).then(low)]) : low(); };
+    // image choisie par l'utilisateur ; hors ligne ou supprimée : illustration d'origine
+    c.any = own ? Promise.race([load(own), new Promise((r, ko) => win.setTimeout(ko, 5000))]).then(keep).catch(stock) : stock();
     c.any.catch(() => { win.setTimeout(() => { if (!c.img) bgCache.delete(id); }, 30000); });
     bgCache.set(id, c);
     while (bgCache.size > 24) bgCache.delete(bgCache.keys().next().value);
@@ -653,6 +660,92 @@ function ps5navInstall(win, log) {
       win.setTimeout(() => { if (gen === bgGen) for (const n of near()) if (n) bgImg(n); }, 500);   // voisins chargés d'avance
     }, !bg.childElementCount || ambOn ? 0 : fast ? BG_FAST : BG_WAIT);
   };
+  // ---- choisir l'arrière-plan d'un jeu : 3e bouton (image) à droite de « … ». Vignettes en bas, aperçu en direct sur le fond.
+  // Images : celle d'origine, <grille Steam>/<appid>_bg1..12.jpg|png, puis les captures du Magasin (jeux Steam).
+  // Choix gardé dans localStorage (ps5nav-fonds : appid -> adresse). Styles : bg.css.
+  const BG_KEY = 'ps5nav-fonds';
+  const bgChoices = () => { try { return JSON.parse(localStorage.getItem(BG_KEY)) || {}; } catch (e) { return {}; } };
+  let btn = null, pick = null, pickTimer = null;
+  const btnMake = () => {
+    if (btn && btn.isConnected) return;
+    const root = doc.querySelector('.BasicUI'); if (!root) return;
+    btn = doc.createElement('div'); btn.className = 'ps5-bgbtn';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"><rect x="3.500" y="5" width="17" height="14" rx="2"/><circle cx="8.700" cy="9.800" r="1.500"/><path d="M4 17l5-4.500 3.200 2.800L16 11.500l4.500 4"/></svg>';
+    root.appendChild(btn);
+  };
+  const localBgs = async id => {
+    const r = [];
+    for (let n = 1; n <= 12; n++) {
+      let ok = false;
+      for (const ext of ['jpg', 'png']) { const u = '/customimages/' + id + '_bg' + n + '.' + ext; try { if ((await win.fetch(u, { method: 'HEAD' })).ok) { r.push({ u, th: u }); ok = true; break; } } catch (e) {} }
+      if (!ok) break;
+    }
+    return r;
+  };
+  const bgList = async id => {
+    const a = appStore.GetAppOverviewByAppID(+id), out = [{ u: '', th: heroUrl(id), n: "D'origine" }];
+    let l = await localBgs(id);
+    if (!l.length && +id > 2147483648 && a) {   // « Jeu - Steam Link » : mêmes images que « Jeu »
+      const o = [...appStore.allApps].find(x => x.appid !== +id && x.appid > 2147483648 && x.display_name && a.display_name.startsWith(x.display_name + ' '));
+      if (o) l = await localBgs(o.appid);
+    }
+    out.push(...l);
+    if (+id < 2147483648) try {
+      const r = await DeckyBackend.call('utilities/http_request', 'GET', 'https://store.steampowered.com/api/appdetails?appids=' + id + '&filters=screenshots', {});
+      const d = JSON.parse(r.body)[id];
+      for (const x of ((d && d.success && d.data && d.data.screenshots) || []).slice(0, 15)) out.push({ u: x.path_full.replace(/\?.*$/, ''), th: x.path_thumbnail });
+    } catch (e) {}
+    return out;
+  };
+  const pickDraw = () => {
+    const p = pick; if (!p || !p.el) return;
+    p.el.querySelectorAll('.pt').forEach((e, i) => { e.classList.toggle('sel', i === p.i); });
+    p.el.querySelector('.pr').style.transform = 'translateX(' + -254 * Math.max(0, Math.min(p.i - 3, p.list.length - 5)) + 'px)';
+    p.el.querySelector('em').textContent = p.list.length > 1 ? (p.i + 1) + ' / ' + p.list.length : '';
+  };
+  const pickOpen = async id => {
+    if (!id || pick) return;
+    const p = pick = { id, i: 0, list: [], cur: bgChoices()[id] || '', shown: null };
+    const root = doc.querySelector('.BasicUI');
+    p.el = doc.createElement('div'); p.el.className = 'ps5-pick';
+    p.el.innerHTML = '<header><b>Arrière-plan</b><em></em><span><i>✕</i> Choisir</span><span><i>○</i> Annuler</span></header><div class="pr"></div>';
+    root.appendChild(p.el);
+    put(doc.documentElement, 'data-ps5-wait', '1'); put(doc.documentElement, 'data-ps5-pick', '1'); navSound();
+    const l = await bgList(id);
+    if (pick !== p) return;
+    p.list = l; p.i = p.shown = Math.max(0, l.findIndex(x => x.u === p.cur));
+    const row = p.el.querySelector('.pr');
+    l.forEach((x, i) => { const t = doc.createElement('div'); t.className = 'pt' + (i === p.i ? ' cur' : ''); t.style.backgroundImage = 'url("' + x.th + '")'; if (x.n) { const b = doc.createElement('b'); b.textContent = x.n; t.appendChild(b); } row.appendChild(t); });
+    if (l.length < 2) { const t = doc.createElement('p'); t.textContent = 'Pas d\'autre image pour ce jeu'; row.appendChild(t); }
+    pickDraw();
+  };
+  const pickImg = (id, u) => { if (u) return load(u); bgCache.delete(id); const c = bgImg(id, true); return c.any.finally(() => bgCache.delete(id)); };
+  const pickMove = d => {
+    const p = pick; if (!p.list.length) return;
+    const n = Math.max(0, Math.min(p.list.length - 1, p.i + d)); if (n === p.i) return;
+    p.i = n; navSound(); pickDraw();
+    if (pickTimer) win.clearTimeout(pickTimer);
+    pickTimer = win.setTimeout(async () => {
+      pickTimer = null; const gen = ++bgGen;
+      let img; try { img = await pickImg(p.id, p.list[n].u); } catch (e) { return; }
+      if (gen !== bgGen || pick !== p) return;
+      p.shown = n; bgShow(p.id, img, d);
+    }, 140);
+  };
+  const pickClose = async save => {
+    const p = pick; if (!p) return;
+    pick = null; if (pickTimer) { win.clearTimeout(pickTimer); pickTimer = null; }
+    p.el.classList.add('out'); win.setTimeout(() => p.el.remove(), 220);
+    put(doc.documentElement, 'data-ps5-pick', ''); navSound();
+    const x = save && p.list[p.i];
+    if (x) { const m = bgChoices(); if (x.u) m[p.id] = x.u; else delete m[p.id]; try { localStorage.setItem(BG_KEY, JSON.stringify(m)); } catch (e) {} }
+    bgCache.delete(p.id);
+    if (infoApp === p.id) infoShow();
+    const want = x ? x.u : p.cur, seen = p.shown == null ? p.cur : p.list[p.shown].u;
+    if (want === seen) return;
+    const gen = ++bgGen; let img = null; try { img = await bgImg(p.id).any; } catch (e) {}
+    if (gen === bgGen && bgKey === p.id && img) bgShow(p.id, img, 0);
+  };
   // contenu du jeu : masqué dès la sélection (html[data-ps5-wait]), puis il remonte. « Bas » (vers Jouer) l'affiche tout de suite.
   const RISE = 'cubic-bezier(0,.26,.09,.61)', APPEAR = 'cubic-bezier(.07,.66,.77,1)';
   const infoShow = () => {
@@ -667,11 +760,14 @@ function ps5navInstall(win, log) {
       anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 289, delay, easing: APPEAR, fill: 'backwards', ...o });
     };
     for (const el of [root, car]) for (const x of ['::before', '::after']) rise(el, x, 0);
+    if (btn) rise(btn, '', 0);
     if (card && card.classList.contains('on')) rise(card, '', CARD_WAIT);
   };
   const infoFor = app => {
     if (app === infoApp) return;
+    if (pick) pickClose(false);
     infoApp = app;
+    btnMake();
     if (infoTimer) { win.clearTimeout(infoTimer); infoTimer = null; }
     put(doc.documentElement, 'data-ps5-wait', '1');
     if (app) infoTimer = win.setTimeout(infoShow, app === infoLast ? 60 : INFO_WAIT);   // retour sur le même jeu (menu, page) : sans attente
@@ -786,9 +882,9 @@ function ps5navInstall(win, log) {
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); if (pick) { pick.el.remove(); pick = null; } if (pickTimer) win.clearTimeout(pickTimer); if (btn) btn.remove(); doc.documentElement.classList.remove('ps5nav-bg'); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
-      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-top', 'data-ps5-hub', 'data-ps5-hubin', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-row', 'data-ps5-fx', 'data-ps5-bg', 'data-ps5-wait', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
+      for (const k of ['data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-top', 'data-ps5-hub', 'data-ps5-hubin', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-row', 'data-ps5-fx', 'data-ps5-bg', 'data-ps5-pick', 'data-ps5-wait', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
     } catch (e) {}
   };

@@ -7,8 +7,10 @@ html[data-ps5-hubin][data-ps5-hub="1"] .ps5-hub .hp1, html[data-ps5-hubin][data-
 html[data-ps5-hubin] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer { opacity: .5; }
 .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer { transition: transform var(--ps5-move) var(--ps5-ease), opacity .26s; }
 .ps5-hub .hp > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.ps5-hub .hc { box-sizing: border-box; position: relative; border-radius: 8px; background: rgba(17,18,22,.3); transition: background-color .26s; padding: 13px 18px 16px; overflow: hidden; }
-html[data-ps5-hubin] .ps5-hub .hc { background-color: rgba(17,18,22,.86); }
+.ps5-hub .hc { box-sizing: border-box; position: relative; border-radius: 8px; isolation: isolate; padding: 13px 18px 16px; overflow: hidden; }
+/* fond des cartes : dégradé mesuré sur l'image officielle du menu principal PS5 (identique et opaque sur toutes les cartes) */
+.ps5-hub .hc::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(22,25,30,0), #16191e), linear-gradient(180deg, #16191e, #282c2f); opacity: .3; transition: opacity .26s; }
+html[data-ps5-hubin] .ps5-hub .hc::before { opacity: .5; }   /* choix du propriétaire (PS5 : 1) */
 .ps5-hub .hc.off { display: none; }
 .ps5-hub .hc:is([data-c="last"], [data-c="board"], [data-c="pals"], [data-c="tro"], [data-c="recent"], [data-c="next"]) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .ps5-hub .hb { flex: 1 1 auto; min-height: 0; }

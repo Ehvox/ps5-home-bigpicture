@@ -24,3 +24,22 @@ html[data-ps5-wait] .{{BasicHome}}::after,
 html[data-ps5-wait] .{{BasicHome}} .{{BasicGameCarousel}}::before,
 html[data-ps5-wait] .{{BasicHome}} .{{BasicGameCarousel}}::after,
 html[data-ps5-wait] .ps5-tropcard.on { opacity: 0 !important; transition: none !important; }
+
+/* ---------- choisir l'arrière-plan d'un jeu (PS5 Nav) : bouton rond à droite de « … », puis vignettes en bas ---------- */
+.ps5-bgbtn { position: fixed; left: calc(134.375px + 346px); bottom: 74px; z-index: 2; box-sizing: border-box; width: 52px; height: 52px; padding: 13px; border-radius: 26px; background: rgba(255,255,255,.16); color: rgba(255,255,255,.92); pointer-events: none; opacity: 0; transition: background .15s, color .15s, transform .15s, box-shadow .15s; }
+.ps5-bgbtn svg { display: block; width: 26px; height: 26px; }
+html[data-ps5-top][data-ps5-app]:not([data-ps5-amb], [data-ps5-home], [data-ps5-lib], [data-ps5-wait]) .ps5-bgbtn { opacity: 1; }
+html.ps5nav-bg .ps5-bgbtn { background: rgba(235,235,235,.92); color: #111; transform: scale(1.04); box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 0 18px 2px rgba(255,255,255,.3); }
+html[data-ps5-pick] .{{BasicHome}} .{{BasicGameCarousel}} > .ReactVirtualized__Grid__innerScrollContainer { opacity: .35; }
+html[data-ps5-pick] .ps5-fx { opacity: 0; }
+.ps5-pick { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; box-sizing: border-box; padding: 60px 0 62px 134.375px; overflow: hidden; pointer-events: none; color: #fff; font-family: "Noto Sans", "Motiva Sans", sans-serif; background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.6) 45%); animation: ps5pick .28s cubic-bezier(.07,.66,.77,1); transition: opacity .2s; }
+.ps5-pick.out { opacity: 0; }
+@keyframes ps5pick { from { opacity: 0; transform: translateY(30px); } }
+.ps5-pick header { display: flex; align-items: center; gap: 22px; margin: 0 67px 16px 0; font-size: 16px; } .ps5-pick header b { font-size: 23px; font-weight: 300; } .ps5-pick header em { margin-right: auto; font-style: normal; color: rgba(255,255,255,.6); }
+.ps5-pick header i { display: inline-block; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: rgba(255,255,255,.92); color: #111; font: 700 13px/22px "Noto Sans", sans-serif; text-align: center; }
+.ps5-pick .pr { display: flex; gap: 14px; min-height: 135px; padding: 5px 0; transition: transform .22s cubic-bezier(.29,.86,.38,.97); }
+.ps5-pick .pt { position: relative; flex: 0 0 auto; width: 240px; height: 135px; border-radius: 6px; background: #16191e center / cover no-repeat; opacity: .6; }
+.ps5-pick .pt.sel { opacity: 1; box-shadow: 0 0 0 3px rgba(255,255,255,.92); }
+.ps5-pick .pt.cur::after { content: "✓"; position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.92); color: #111; font: 700 14px/24px "Noto Sans", sans-serif; text-align: center; }
+.ps5-pick .pt b { position: absolute; left: 10px; bottom: 7px; font-size: 14px; font-weight: 600; text-shadow: 0 1px 5px #000; }
+.ps5-pick p { align-self: center; margin: 0 12px; font-size: 16px; color: rgba(255,255,255,.7); }
