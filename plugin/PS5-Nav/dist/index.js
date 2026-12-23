@@ -243,10 +243,17 @@ function ps5navInstall(win, log) {
   const medPop = id => (medTv.l || {})[id] || [];
   const medMix = n => { const l = medList.filter(m => m.id).map(m => medPop(m.id).map(x => ({ ...x, m }))), o = [], seen = new Set(); for (let i = 0; i < 12 && o.length < n; i++) for (const a of l) if (a[i] && !seen.has(a[i].t) && o.length < n) { seen.add(a[i].t); o.push(a[i]); } return o; };
   let medAndVu = '';
+  const medCol = new Map(), medTeinte = m => {      // appli que le thème ne connaît pas : couleur dominante de son icône (particules, manette)
+    if (!m.icon) return Promise.resolve(''); if (!medCol.has(m.icon)) medCol.set(m.icon, (async () => {
+      try { const i = await createImageBitmap(await (await fetch(MEDIA_BASE + m.icon + '?' + ART_V)).blob(), { resizeWidth: 64, resizeHeight: 64 }), c = new OffscreenCanvas(64, 64).getContext('2d'); c.drawImage(i, 0, 0);
+        const l = ledPal(c.getImageData(0, 0, 64, 64).data); return l ? '#' + l[0].map(v => Math.round(255 * v).toString(16).padStart(2, '0')).join('') : ''; } catch (e) { return ''; }
+    })()); return medCol.get(m.icon);
+  };
   const medAnd = () => fetch(MEDIA_BASE + 'android.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {   // applis Android TV installées : leur tuile ouvre l'appli au lieu du site
     if (!j || (medAndVu === JSON.stringify(j) && medApps.some(m => m.id === 'playstore'))) return; medAndVu = JSON.stringify(j); const st = { id: 'playstore', name: 'Play Store', color: '#34a853', sub: 'Installer des applis Android TV', icon: 'playstore.png', logo: 'playstore-logo.png', pad: 'web' };
     const plus = (j._autres || []).map(x => ({ ...x, url: '', color: '#5a6b8c', sub: 'Application Android TV', pad: 'tv', plus: 1 }));      // appli sans fiche ici : son nom et son icône Android
     medApps = [...medApps.filter(m => m.id !== st.id && !m.plus).map(m => ({ ...m, and: j[m.id] || '' })), ...plus, { ...st, and: j[st.id] || '' }]; for (const m of medApps) ledMedia[m.id] = m.color.replace('#', ''); medRow(); medKey = ''; tags();
+    for (const m of medApps) if (m.plus) medTeinte(m).then(c => { if (c && c !== m.color) { m.color = c; ledMedia[m.id] = c.slice(1); tags(); } });
   });
   // titres : relus en arrière-plan ; page déjà affichée = gardés pour la prochaine ouverture, rien ne bouge sous les yeux
   let medTvN = null, medT = 0; const medMaj = () => { medT = Date.now(); mediaTv(medApps, t => { if (medOn && medTv.l) { medTvN = t; return; } medTv = t; medKey = ''; tags(); }).catch(() => {}); };
@@ -338,6 +345,7 @@ function ps5navInstall(win, log) {
   const tabDraw = () => {
     const home = doc.documentElement.hasAttribute('data-ps5-top') && /^\/library\/home/.test(curPath() || '/library/home'), root = doc.querySelector('.BasicUI');
     if (!root) return;
+    { const m = home && medOn && medList[medSel]; tintTo(m && m.id && !medPop(m.id).length && m.color || ''); }
     if (!home) { if (top) { top = 0; doc.documentElement.classList.remove('ps5nav-top'); } put(doc.documentElement, 'data-ps5-tab', ''); return; }
     if (!tabs || !tabs.isConnected) {
       tabs = doc.createElement('div'); tabs.className = 'ps5-tabs'; tabs.innerHTML = '<span data-t="1">Jeux</span><span data-t="2">Médias</span>'; root.appendChild(tabs);
@@ -422,7 +430,7 @@ function ps5navInstall(win, log) {
     if (!a.appid) return;
     log && log('ok', s, a.appid, a.installed);
     if (s === 2 || !a.installed) openPage(a);           // « … » ou jeu non installé : page du jeu
-    else SteamClient.Apps.RunGame(String(a.ov && a.ov.m_gameid || a.appid), '', -1, 100);  // « Jouer »
+    else runGame(String(a.ov && a.ov.m_gameid || a.appid), '', -1, 100);  // « Jouer »
   };
   const onCancel = e => {
     const home = /^\/library\/home/.test(curPath()) && doc.documentElement.hasAttribute('data-ps5-top');
@@ -693,7 +701,7 @@ function ps5navInstall(win, log) {
   const hubGo = x => {
     if (!x) return;
     const [w, id] = x.dataset.go.split(':'), nav = q => DFL.Navigation.Navigate(q);
-    if (w === 'play') { const a = appStore.GetAppOverviewByAppID(+id); if (!a) return; if (a.installed === false || (a.BIsShortcut && !a.BIsShortcut() && !(a.local_per_client_data && a.local_per_client_data.installed))) nav('/library/app/' + id); else SteamClient.Apps.RunGame(String(a.m_gameid || id), '', -1, 100); }
+    if (w === 'play') { const a = appStore.GetAppOverviewByAppID(+id); if (!a) return; if (a.installed === false || (a.BIsShortcut && !a.BIsShortcut() && !(a.local_per_client_data && a.local_per_client_data.installed))) nav('/library/app/' + id); else runGame(String(a.m_gameid || id), '', -1, 100); }
     else if (w === 'pad') nav('/settings/controller/:type/:controllerIndex');
     else if (w === 'disk') nav('/settings/storage');
     else if (w === 'down') nav('/library/downloads');
@@ -1095,13 +1103,37 @@ function ps5navInstall(win, log) {
     if (!g) return ambOn;                      // sélection dans une autre fenêtre (menu PS, accès rapide) : on ne change rien
     return !homeTile(g) && !hiddenHomeContent(g);
   };
+  // Particules à la couleur d'une appli de Médias sans affiche (YouTube, Spotify…). Leurs points sont dessinés une fois pour toutes en doré :
+  // les redessiner gèlerait l'écran, on passe donc par un filtre de couleur. Il reste TOUJOURS posé, neutre en temps normal : le poser ou
+  // l'enlever oblige Steam à tout redessiner (130 à 190 ms de gel mesurés), changer sa couleur ne coûte rien.
+  // Les points clairs tirent vers le blanc, les foncés vers la couleur pure : M = matrice rouge, vert, bleu (3 x 4).
+  const TINT_0 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], TINT_MS = 500;
+  let tint = '', tintM = TINT_0, tintGen = 0, tintF = null;
+  const tintVal = () => tintF.querySelector('feColorMatrix').setAttribute('values', [0, 4, 8].map(i => tintM.slice(i, i + 3).join(' ') + ' 0 ' + tintM[i + 3]).join(' ') + ' 0 0 0 1 0');
+  const tintPose = () => {
+    if (!tintF || !tintF.isConnected) { const s = doc.createElement('div'); s.innerHTML = '<svg width="0" height="0" style="position:absolute"><filter id="ps5-teinte" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"/></filter></svg>'; tintF = s.firstChild; doc.body.appendChild(tintF); }
+    tintVal(); dust.style.filter = 'url(#ps5-teinte)';
+  };
+  const tintTo = hex => {
+    if (hex === tint || !dust) return; tint = hex; const gen = ++tintGen, from = tintM;
+    const c = hex && [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), top = c && Math.max(...c, .01);
+    const n = c && c.map(v => v / top), pale = c && Math.max(0, .62 - (.21 * n[0] + .72 * n[1] + .07 * n[2])) * .6;      // violet, bleu, rouge : sombres à l'œil, donc éclaircis
+    const to = c ? n.flatMap(v => { const p = v + (1 - v) * pale; return [p * 1.1, 0, (1 - p) * .85, -(1 - p) * .22]; }) : TINT_0;
+    const t0 = performance.now();
+    const pas = () => {
+      if (gen !== tintGen || !dust) return; const k = Math.min(1, (performance.now() - t0) / TINT_MS), q = k * k * (3 - 2 * k);
+      tintM = to.map((v, i) => from[i] + (v - from[i]) * q);
+      tintVal(); if (k < 1) win.requestAnimationFrame(pas);
+    };
+    pas();
+  };
   const ambSet = on => { ambOn = on; put(doc.documentElement, 'data-ps5-amb', on ? '1' : ''); };
   const ambTick = () => {
     if (!amb || !amb.isConnected || !dust.isConnected) {
       const root = doc.querySelector('.BasicUI'); if (!root) return;
       if (amb) amb.remove(); if (dust) dust.remove();
       amb = doc.createElement('div'); amb.className = 'ps5-amb';
-      dust = doc.createElement('div'); dust.className = 'ps5-dust'; dust.innerHTML = '<i></i><i></i><i></i>';
+      dust = doc.createElement('div'); dust.className = 'ps5-dust'; dust.innerHTML = '<i></i><i></i><i></i>'; tintPose();
       root.append(amb, dust);
     }
     put(doc.documentElement, 'data-ps5-dust', (ambOn || ambWant() || (carouselCls && doc.getElementsByClassName(carouselCls).length)) ? '1' : '');
@@ -1163,7 +1195,7 @@ function ps5navInstall(win, log) {
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); clearInterval(medRe); if (tabs) tabs.remove(); if (medEl) medEl.remove(); doc.documentElement.classList.remove('ps5nav-top'); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); if (pick) { pick.el.remove(); pick = null; } if (pickTimer) win.clearTimeout(pickTimer); if (mp) { mp.el.remove(); mp = null; } holdEnd(); musLock = false; doc.querySelectorAll('.ps5-pgb, .ps5-pghero').forEach(x => x.remove()); doc.documentElement.classList.remove('ps5pg', 'ps5nav-tro'); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); clearInterval(medRe); if (tabs) tabs.remove(); if (medEl) medEl.remove(); doc.documentElement.classList.remove('ps5nav-top'); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); if (pick) { pick.el.remove(); pick = null; } if (pickTimer) win.clearTimeout(pickTimer); if (mp) { mp.el.remove(); mp = null; } holdEnd(); musLock = false; doc.querySelectorAll('.ps5-pgb, .ps5-pghero').forEach(x => x.remove()); doc.documentElement.classList.remove('ps5pg', 'ps5nav-tro'); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); tintGen++; if (tintF) tintF.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
       for (const k of ['data-ps5-mp', 'data-ps5-mc', 'data-ps5-medz', 'data-ps5-power', 'data-ps5-pw', 'data-ps5-med', 'data-ps5-tab', 'data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-top', 'data-ps5-hub', 'data-ps5-hubin', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-row', 'data-ps5-fx', 'data-ps5-bg', 'data-ps5-pick', 'data-ps5-wait', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
@@ -1185,6 +1217,8 @@ const SND_MAP = { LaunchGame: 'enter', DefaultOk: 'enter', IntoGameDetail: 'ente
   ToastAchievement: 'trophy' };
 const sndWin = () => SteamUIStore.WindowStore.GamepadUIMainWindowInstance;
 const sndKbdShown = () => { try { const v = sndWin().m_VirtualKeyboardManager.m_bIsVirtualKeyboardShowing; return !!(v && typeof v === 'object' ? (v.Value !== undefined ? v.Value : v.m_currentValue) : v); } catch (e) { return false; } };
+// Lancer un jeu ou une appli : Steam passe par sa fiche et annonce « entrée dans la fiche », même son que ✕ déjà joué par nous.
+let sndRun = -1e9; const runGame = (...a) => { sndRun = performance.now(); return SteamClient.Apps.RunGame(...a); };
 const sndSince = n => performance.now() - (sndReq[n] || -1e9);
 // joue un son PS5 (kind) ; un même son demandé deux fois pour une seule action n'est joué qu'une fois
 function snd(kind) {
@@ -1207,6 +1241,7 @@ function snd(kind) {
 // ○ dans la fenêtre principale : « back » si Steam n'a rien joué lui-même
 function sndCancel(page) { sndCancelAt = performance.now(); sndCancelUsed = false; if (page) setTimeout(() => { if (!sndCancelUsed) snd('back'); }, 12); }
 function sndKind(n) {
+  if (/^(IntoGameDetail|LaunchGame)$/.test(n) && performance.now() - sndRun < 8000) return '';
   const ok = sndSince('DefaultOk') < 700 || performance.now() - sndOkAt < 700;
   if (n === 'BasicNav' && sndKbdShown()) return 'kbdnav';
   if (n === 'OpenSideMenu') return sndKbdShown() ? 'kbdopen' : 'ccon';      // Steam annonce aussi le clavier comme un volet
@@ -1246,7 +1281,7 @@ function soundsOn() {
       if (k === 'PlayAudioURL') return (url, ...rest) => {
         if (fresh) {
           fresh = false;
-          let kind; try { if (G.m_fnGetUIMode() === 4) kind = sndKind(sndName[type]); } catch (e) {}
+          let kind; try { if (G.m_fnGetUIMode() === 4) kind = sndKind(sndName[type]); if (window.__ps5snd) window.__ps5snd.push([Math.round(performance.now()), sndName[type], kind]); } catch (e) {}
           if (kind !== undefined) { snd(kind); return; }     // sinon (bureau, minuteur, capture d'écran) : son de Steam
         }
         return real.PlayAudioURL(url, ...rest);
@@ -1665,7 +1700,7 @@ const mediaLaunch = async (m, url) => {
   const pre = await mediaPre(m, url), id = await mediaApp(m, pre ? '' : url), a = appStore.GetAppOverviewByAppID(id);
   if (!m.row) { const ids = mediaIds(), u = ids.used || []; if (!u.includes(m.id)) { ids.used = [...u, m.id]; localStorage.setItem(MEDIA_KEY, JSON.stringify(ids)); } }   // rejoint la rangée, comme sur la console
   await new Promise(r => setTimeout(r, Math.max(mediaNeuf ? 250 : 0, 120 - (Date.now() - t0))));      // options de lancement changées : Steam met un instant à les prendre
-  SteamClient.Apps.RunGame(String(a.m_gameid || a.gameid), '', -1, 100);
+  runGame(String(a.m_gameid || a.gameid), '', -1, 100);
 };
 // Titres de chaque service en France (catalogue public JustWatch, sans compte ni clé), relus toutes les 6 h. Le classement brut est plein de
 // classiques : on ne garde que ce qui est sorti depuis moins d'un an (film, série ou nouvelle saison), le plus populaire et le plus récent d'abord.
@@ -1811,7 +1846,7 @@ const ccSteam = key => {   // entrée du menu de Steam
 };
 const ccQuick = tab => { const m = ccMenu(); ccClose(); setTimeout(() => m.OpenQuickAccessMenu(tab), 60); };
 const ccRecent = () => { const out = [], hid = Object.values(mediaIds()); for (const a of appStore.allApps) if (a.rt_last_time_played && !hid.includes(a.appid) && (a.installed || a.appid > 2147483648)) out.push(a); return out.sort((x, y) => y.rt_last_time_played - x.rt_last_time_played).slice(0, 6); };
-const ccRun = a => { ccClose(); if (a.appid === runningApp()) { if (sndWin().m_history.location.pathname !== '/apprunning') setTimeout(() => SteamUIStore.NavigateToRunningApp(), 60); return; } SteamClient.Apps.RunGame(String(a.m_gameid || a.gameid || a.appid), '', -1, 100); };
+const ccRun = a => { ccClose(); if (a.appid === runningApp()) { if (sndWin().m_history.location.pathname !== '/apprunning') setTimeout(() => SteamUIStore.NavigateToRunningApp(), 60); return; } runGame(String(a.m_gameid || a.gameid || a.appid), '', -1, 100); };
 const ccPads = () => (window.controllerConfiguratorStore && controllerConfiguratorStore.m_controllerList || []);
 const ccRow = () => [
   { k: 'home', n: 'Accueil', go: () => ccSteam('home') || ccGo('/library/home') },

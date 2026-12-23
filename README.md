@@ -15,6 +15,7 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   Option CSS Loader « Particules » : Fluides (60 im/s, défaut) / Éco (6 im/s) / Désactivées. Communes à l'accueil, aux jeux et aux autres pages. Masquées pendant une partie
   et après 5 min sans manette (avec le plugin). Coût mesuré : ~170 % d'un cœur pour l'interface Steam en Fluides
   (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-ambient.py [graine]` (densité, tailles, vitesses en tête du script).
+  Dans Médias, sur une appli sans affiche, elles prennent la couleur de l'appli, ou celle de son icône si le thème ne la connaît pas (plugin).
 - **Tuile « Accueil »** : sélectionnée au démarrage, aucun jeu mis en avant ; fond sombre à particules dorées quand
   aucun jeu n'est sélectionné (`src/ambient.css`, généré par `ps5-ambient.py`).
 - **Accueil, façon hub de bienvenue** (plugin) : sous la rangée, des cartes. Sur Accueil : reprendre le dernier jeu,
@@ -182,7 +183,7 @@ identifiant ni mot de passe ; il lit seulement ce que l'appli annonce à Android
 - Les listes récentes restent sur la machine (`~/.local/share/bc250-androidtv/recents.json`). « À écouter en jouant » : playlists publiques de Spotify,
   identifiants en tête de `android/musique.py`.
 - Les numéros d'appel à Android en tête de `android/musique.py` valent pour l'image installée ici (Android 16) ; à revoir avec une autre.
-- Essayé sur l'appli et avec des jeux simulés ; pas encore pendant une vraie partie.
+- Arrêt et retour vérifiés avec une vraie partie de GTA VI ; musique pendant un jeu : essayée avec des jeux simulés seulement.
 
 ### Logo de démarrage (facultatif, sudo)
 `bash extras/bootlogo.sh` cache le logo SteamOS (paramètres noyau ajoutés par GRUB) ; `undo` le remet. Actif au redémarrage suivant.
