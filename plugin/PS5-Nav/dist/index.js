@@ -1089,7 +1089,8 @@ function ps5navInstall(win, log) {
   // petites pages : [chemin, nom posé dans html[data-ps5-page]] ; titres et styles dans pages.css
   const PAGES = [[/^\/media/, 'media'], [/^\/library\/app\/\d+\/achievements/, 'succes'], [/^\/(app\/\d+\/controllerconfigurator|standalonecontrollerconfigurator|controller\/)/, 'manette'],
     [/^\/about/, 'apropos'], [/^\/accessibility/, 'accessibilite'], [/^\/colorsettings/, 'couleurs'], [/^\/invites/, 'contacts'], [/^\/workshop/, 'workshop'], [/^\/console/, 'console'],
-    [/^\/cssloader\//, 'themes'], [/^\/decky\/store/, 'plugins'], [/^\/notes\//, 'notes'], [/^\/chat/, 'chat'], [/^\/ps5-succes/, 'trophees']];
+    [/^\/cssloader\//, 'themes'], [/^\/decky\/store/, 'plugins'], [/^\/notes\//, 'notes'], [/^\/chat/, 'chat'], [/^\/ps5-succes/, 'trophees'],
+    [/^\/library\/downloads/, 'telechargements'], [/^\/search/, 'recherche'], [/^\/app\/\d+\/properties/, 'proprietes'], [/^\/error/, 'erreur']];
   const curPath = () => { try { return SteamUIStore.WindowStore.GamepadUIMainWindowInstance.m_history.location.pathname || ''; } catch (e) { return ''; } };
   const pageOf = path => { const m = PAGES.find(x => x[0].test(path)); return m ? m[1] : ''; };
   const ambWant = () => {

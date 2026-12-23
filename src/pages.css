@@ -12,6 +12,10 @@ html[data-ps5-page="themes"] .{{BasicHome}} .FlexGrowUniversalSearch::after { co
 html[data-ps5-page="plugins"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Plugins"; }
 html[data-ps5-page="notes"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Notes"; }
 html[data-ps5-page="chat"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Chat"; }
+html[data-ps5-page="telechargements"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Téléchargements"; }
+html[data-ps5-page="recherche"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Recherche"; }
+html[data-ps5-page="proprietes"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Propriétés"; }
+html[data-ps5-page="erreur"] .{{BasicHome}} .FlexGrowUniversalSearch::after { content: "Erreur"; }
 /* manette : le long titre de Steam est écrasé entre les icônes, le nôtre le remplace */
 html[data-ps5-page="manette"] .FlexGrowUniversalSearch .{{#xoD0HmS4Uks-}} > div:not([class*="-"]) { display: none; }
 
@@ -102,3 +106,29 @@ html[data-ps5-page="trophees"] .{{#bXqaBMkoZYQ-}} { outline: none !important; }
 .GenericConfirmDialog .DialogHeader { font-weight: 400 !important; }
 .GenericConfirmDialog .DialogFooter button.DialogButton { border-radius: 22px !important; background: rgba(255,255,255,.14) !important; color: #fff !important; transition: background-color .15s, color .15s; }
 .GenericConfirmDialog .DialogFooter button.DialogButton.gpfocus { background: #fff !important; color: #0c0e14 !important; box-shadow: 0 0 22px rgba(255,255,255,.3) !important; }
+/* leur contenu : champs de saisie, listes déroulantes, boutons et lignes comme dans les Paramètres */
+.GenericConfirmDialog :is(input, textarea).DialogInput { border-radius: 10px !important; background: rgba(255,255,255,.10) !important; color: #fff !important; font-family: inherit !important; }
+.GenericConfirmDialog :is(input, textarea).DialogInput:is(.gpfocus, :focus) { box-shadow: 0 0 0 2px rgba(255,255,255,.92) !important; }
+.GenericConfirmDialog button.DialogButton { border-radius: 20px !important; font-family: inherit !important; }
+.GenericConfirmDialog .{{#kwxrGJQL5-4-}} {
+  font-family: inherit !important; border-radius: 10px !important; animation: none !important;
+  background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.12)) center bottom / calc(100% - 40px) 1px no-repeat !important;
+}
+.GenericConfirmDialog .{{#kwxrGJQL5-4-}}:is(.gpfocus, .gpfocuswithin) { background: rgba(255,255,255,.12) !important; box-shadow: 0 0 0 2px rgba(255,255,255,.92), 0 0 16px rgba(255,255,255,.14) !important; }
+
+/* ---------- finitions des petites pages ---------- */
+/* propriétés d'un jeu : options de lancement */
+html[data-ps5-page="proprietes"] :is(input, textarea).DialogInput { border-radius: 10px !important; }
+/* notes : le bouton « nouvelle note » était collé au bord de l'écran */
+html[data-ps5-page="notes"] .{{#bWixMx68CWM-}}.DialogButton { width: calc(100% - 32px) !important; margin: 0 10px 26px 22px !important; }
+/* workshop : la page de Steam n'est qu'un lien, posé sous notre titre */
+html[data-ps5-page="workshop"] .{{#bXqaBMkoZYQ-}} { outline: none !important; }
+html[data-ps5-page="workshop"] .{{#Fm8NdOOE6T0-}} { align-self: flex-start; margin: 74px 0 0 72px; padding: 11px 26px; border-radius: 22px; background: rgba(255,255,255,.14); color: #fff; font-size: 0 !important; line-height: 0; }
+html[data-ps5-page="workshop"] .{{#Fm8NdOOE6T0-}}::after { content: "Ouvrir le Workshop"; font: 400 16px/22px "Noto Sans", "Motiva Sans", sans-serif; }
+html[data-ps5-page="workshop"] .{{#Fm8NdOOE6T0-}}.gpfocus { background: #fff; color: #0c0e14; }
+/* ce qui défile s'efface sous la barre du haut au lieu de passer derrière le titre et les icônes */
+.{{PagedSettingsDialog@ScaledChildren}} :is(.{{PagedSettingsDialog_PageListColumn@ScaledChildren}}, .{{PagedSettingDialog_ContentColumn@ScaledChildren}}),
+html[data-ps5-page="succes"] .{{#_7b4cEwhjmXQ-}},
+html:is([data-ps5-page="apropos"], [data-ps5-account]) .{{#FgjOV6xCyhk-}} { -webkit-mask-image: linear-gradient(180deg, transparent 40px, #000 60px); mask-image: linear-gradient(180deg, transparent 40px, #000 60px); }
+/* succès d'un jeu : sélection arrondie et blanche comme ailleurs */
+html[data-ps5-page] .{{#Qq0VJLggr78-}}:is(:focus, .gpfocus)::after { border-radius: 10px; outline: 2px solid rgba(255,255,255,.92) !important; outline-offset: 0 !important; }

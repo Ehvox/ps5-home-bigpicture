@@ -11,7 +11,8 @@ CFG=/efi/EFI/steamos/grub.cfg
 SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO="sudo"
 status() {
     [ -e "$F" ] && echo "réglage         : logo caché (au prochain démarrage)" || echo "réglage         : logo affiché"
-    grep -q 'plymouth.enable=0' /proc/cmdline && echo "démarrage actuel : logo caché" || echo "démarrage actuel : logo affiché"
+    # Android (Waydroid) réserve /proc/cmdline à root en démarrant : on lit le 2e réglage du script (curseur), visible par tous
+    [ "$(cat /sys/module/vt/parameters/global_cursor_default 2>/dev/null)" = 0 ] && echo "démarrage actuel : logo caché" || echo "démarrage actuel : logo affiché"
 }
 # régénère la configuration de démarrage ; en cas d'échec, l'ancienne est remise
 regen() {
