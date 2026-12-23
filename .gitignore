@@ -6,3 +6,10 @@ __pycache__/
 succes/
 # icônes des services (à leurs éditeurs), téléchargées par ps5-medias.py ; liste des applis Android
 medias/
+logos-src/
+# état local d'Android et de la musique (comptes, historique) : ne vit que dans ~/.local/share/bc250-androidtv
+android/*.json
+android/images/
+android/journal.txt
+android/depot
+android/paquets-ajoutes

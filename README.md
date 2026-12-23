@@ -67,12 +67,16 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   publique d'Apple, environ une demi-seconde après l'arrivée sur la tuile (rien ne se lance en défilement rapide ; sans résultat sûr, l'ambiance
   continue). Bouton « Musique » dans la page du jeu : ambiance ou un autre morceau, avec écoute. Coupée au lancement d'un jeu. Réglage dans
   le centre de contrôle : ambiance et jeux / ambiance seule / coupée.
+- **Spotify en fond, comme sur PS5** (plugin + `android/musique.py`, demande les applis Android TV) : l'appli Spotify de Médias continue sur l'accueil et
+  dans les jeux. Menu Musique du centre de contrôle : pochette, avance, précédent / pause / suivant, volume, aléatoire, répéter, listes récentes ;
+  □ met en pause partout dans le centre de contrôle, L1 / R1 changent de titre ; notification à chaque titre (réglable). Voir « Spotify ».
 - **Centre de contrôle** (plugin, `src/centre.css`) : le bouton PS ouvre des cartes (jeu en cours, trophées, téléchargement, contacts,
   musique) et une rangée d'icônes en bas : accueil, jeux récents, bibliothèque, magasin, contacts, notifications, téléchargements,
   captures, musique, son, manette, accès rapide, paramètres, marche/arrêt. Fermer un jeu, éteindre et redémarrer demandent un 2e appui.
   « Mettre en veille » n'y est pas : la BC-250 ne se réveille pas.
-- **Onglet Médias** (plugin, `src/media.css`) : Haut depuis la rangée, puis Droite. Une affiche, les services, les titres populaires du
-  moment, et une page par service. Voir « Médias ».
+- **Onglet Médias** (plugin, `src/media.css`) : Haut depuis la rangée, puis Droite. Une affiche, les services, les titres populaires et
+  récents en France, et une page par service. Même fondu de fond que les jeux ; l'écran de lancement reste devant jusqu'à ce que l'appli soit dessinée.
+  Voir « Médias ».
 - **Lumière de la manette** (plugin + `ps5-led.py`, DualSense et DualShock 4) : 2 à 4 couleurs dominantes de l'illustration du jeu
   sélectionné, en fondu ; couleur du service dans Médias ; bleu ailleurs. Une fois le jeu lancé : 14 s, puis la barre est laissée au jeu.
 - **Écran de lancement** (plugin, `src/launch.css`) : illustration et logo du jeu à la place du logo Steam.
@@ -129,7 +133,8 @@ bash extras/install-extras.sh            # services + icônes, modèles de manet
 bash extras/install-extras.sh --revert
 ```
 - **Services** : la liste est en tête de `ps5-medias.py` (une ligne par service), pensée pour la France. Le script télécharge leurs icônes ;
-  elles appartiennent aux éditeurs et ne sont pas dans ce dépôt (`medias/` est ignoré par git).
+  elles appartiennent aux éditeurs et ne sont pas dans ce dépôt (`medias/` est ignoré par git). Facultatif : `ps5-tuiles.py` dessine des tuiles plates et
+  des logos détourés comme sur la console, à partir de logos à réunir soi-même (liste en tête du script).
 - **Ouverture** : dans Google Chrome (Flatpak `com.google.Chrome`, à installer), en plein écran, avec un profil par service. Chaque service
   devient un raccourci Steam masqué, créé au premier lancement : le bouton PS et la fermeture marchent comme pour un jeu.
 - **Manette** : modèles Steam Input pour DualSense seulement (`ps5-manette.py`). Une mise à jour de Steam peut les effacer : relancer le script.
@@ -144,25 +149,49 @@ jamais montrer l'accueil d'Android.
 bash android/install-androidtv.sh          # ~1,2 Go à télécharger, 9 Go libres dans /home ; « undo » retire tout
 ```
 Ensuite, Médias > Play Store : se connecter et installer les applis. Leur tuile passe toute seule du site à l'appli ; une appli que le thème ne
-connaît pas reçoit une tuile avec son icône. `android/lancer.sh` démarre Android (~15 s à froid) et ferme tout quand on quitte l'appli avec ○.
-- Pour passer l'assistant de départ d'Android et le mettre en français, une appli étant ouverte :
+connaît pas reçoit une tuile avec son icône.
+- **Ouverture en ~1 s** : le service utilisateur `bc250-android` (`android/android.py`) démarre Android une fois, le cache et le fige dès qu'aucune appli n'est
+  ouverte (~1,6 Go de mémoire, aucun processeur). Il s'arrête et rend sa mémoire dès qu'un jeu démarre, puis revient ~20 s après la fin. Mesuré sur
+  BC-250, de l'appui à l'affichage : 0,6 à 1,9 s selon l'appli, 2,5 s pour YouTube ; ~15 s si Android était arrêté.
+- **« Quitter »** (menu PS) laisse l'appli en pause, elle reprend où elle en était. La quitter deux fois de suite en moins de 15 s la referme vraiment.
+- Pour passer l'assistant de départ d'Android, le mettre en français, couper ses animations et sa mise en veille, et choisir le nom de l'appareil
+  (celui que montre Spotify) :
   ```sh
-  cd ~/.local/share/bc250-androidtv; R="python3 -I reglage.py"
+  cd ~/.local/share/bc250-androidtv; R="python3 -I client.py --avec python3 -I reglage.py"
   $R ecrire global device_provisioned 1; $R ecrire secure user_setup_complete 1; $R ecrire secure tv_user_setup_complete 1
   $R prop persist.sys.locale fr-FR
+  $R ecrire global window_animation_scale 0; $R ecrire global transition_animation_scale 0
+  $R ecrire secure screensaver_enabled 0; $R ecrire system screen_off_timeout 2147483647
+  $R ecrire global device_name "Salon"
+  systemctl --user restart bc250-android
   ```
+- État et journal : `python3 -I client.py --etat`, `journalctl --user -u bc250-android`. Libérer la mémoire pour une heure : `client.py --arret`.
 - « Appareil non certifié » dans le Play Store : `bash android/install-androidtv.sh id` (non testé).
-- Essayé avec YouTube, Prime Video, CANAL+, Molotov, Spotify et france.tv. Netflix n'était pas installé. Widevine est en L3 : attendre
+- Essayé avec YouTube, Prime Video, CANAL+, Molotov, Spotify et france.tv. Widevine est en L3 : attendre
   une définition réduite (souvent 480p) sur les vidéos protégées.
 - Affiches : elles ouvrent la fiche du titre dans Prime Video et CANAL+, seulement l'appli ailleurs.
-- Écran prévu en 1920x1080 (`android/lancer.sh`).
+- Écran prévu en 1920x1080 (`android/android.py`).
+
+### Spotify
+Rien à régler dans le thème : installer Spotify depuis Médias > Play Store et s'y connecter avec son compte. Le thème ne demande, ne lit et ne garde ni
+identifiant ni mot de passe ; il lit seulement ce que l'appli annonce à Android (titre, pochette, position), comme le ferait une montre ou un casque.
+- Quitter l'appli pendant la lecture : la musique continue. En pause, Android est figé. Un jeu démarre : Android reste si la musique joue ou est en
+  pause depuis moins de 10 min, sinon il s'arrête.
+- **Jeux Kyty (GTA VI)** : tout est arrêté, le service lui-même est remplacé par une boucle de moins de 1 Mo (`android/veille.sh`).
+- Pas de liste « À suivre » : l'appli TV ne donne que le titre en cours. En fond : 12 à 14 % d'un cœur (BC-250).
+- Les listes récentes restent sur la machine (`~/.local/share/bc250-androidtv/recents.json`). « À écouter en jouant » : playlists publiques de Spotify,
+  identifiants en tête de `android/musique.py`.
+- Les numéros d'appel à Android en tête de `android/musique.py` valent pour l'image installée ici (Android 16) ; à revoir avec une autre.
+- Essayé sur l'appli et avec des jeux simulés ; pas encore pendant une vraie partie.
 
 ### Logo de démarrage (facultatif, sudo)
 `bash extras/bootlogo.sh` cache le logo SteamOS (paramètres noyau ajoutés par GRUB) ; `undo` le remet. Actif au redémarrage suivant.
 
 ## Ce qui sort de la machine
 - Apple (`itunes.apple.com`) : le nom du jeu sélectionné et de ses voisins, pour trouver leur musique. Musique sur « Ambiance seule » ou coupée pour l'éviter.
-- JustWatch (`apis.justwatch.com`) : le code des services, une fois par jour, pour les titres populaires en France. Rien de personnel.
+- JustWatch (`apis.justwatch.com`) : le code des services, toutes les 6 h, pour les titres populaires en France et leurs images. Rien de personnel.
+- Spotify (`open.spotify.com`, `i.scdn.co`), avec les applis Android TV : l'adresse des listes écoutées et des playlists proposées, pour leur nom et leur
+  image, sans compte ni identifiant. L'appli Spotify, elle, communique avec Spotify comme partout ailleurs.
 - Steam : l'identifiant du jeu, pour les pourcentages de succès et les captures du Magasin.
 
 ## Succès et trophées

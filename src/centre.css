@@ -10,13 +10,14 @@ html[data-ps5cc] body > div > .BasicUI > :not(.{{#cTzdmBsj0u8-}}) { opacity: 0 !
 
 .ps5cc-cards { position: absolute; left: 72px; right: 0; bottom: 178px; display: flex; gap: 14px; align-items: flex-end; transform: translateY(26px); transition: transform .3s cubic-bezier(.16,1,.3,1); }
 .ps5cc.open .ps5cc-cards { transform: none; }
-.ps5cc-card { position: relative; flex: 0 0 auto; width: 196px; height: 206px; border-radius: 14px; overflow: hidden; background: rgba(38,42,52,.97); cursor: pointer; transition: width .25s cubic-bezier(.16,1,.3,1), height .25s cubic-bezier(.16,1,.3,1); }
+.ps5cc-card { position: relative; flex: 0 0 auto; width: 196px; height: 206px; border-radius: 14px; overflow: hidden; background: #262a34; cursor: pointer; transition: width .25s cubic-bezier(.16,1,.3,1), height .25s cubic-bezier(.16,1,.3,1); }
 .ps5cc-card.big { width: 330px; }
 .ps5cc-card.foc { height: 250px; width: 236px; box-shadow: 0 0 0 3px rgba(12,14,20,.9), 0 0 0 5.500px #fff, 0 12px 40px rgba(0,0,0,.5); }
 .ps5cc-card.big.foc { width: 420px; }
 .ps5cc-card.sure { background: rgba(150,36,40,.92); }
 .ps5cc-img { position: absolute; inset: 0; background: center / cover no-repeat; }
 .ps5cc-card.media .ps5cc-img { background-size: auto 74%; background-position: center 18%; }
+.ps5cc-card.media.logo .ps5cc-img { background-size: contain; background-origin: content-box; background-position: center; padding: 34px 70px 96px; }
 .ps5cc-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(6,8,14,.94) 4%, rgba(6,8,14,.35) 52%, transparent); }
 .ps5cc-ci { position: absolute; left: 18px; top: 18px; width: 34px; height: 34px; opacity: .92; }
 .ps5cc-tx { position: absolute; left: 18px; right: 16px; bottom: 16px; }
@@ -35,7 +36,7 @@ html[data-ps5cc] body > div > .BasicUI > :not(.{{#cTzdmBsj0u8-}}) { opacity: 0 !
 .ps5cc-ico > i { position: absolute; right: 7px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: #2f8cff; box-shadow: 0 0 0 2px rgba(8,10,16,.9); }
 .ps5cc-lab { position: absolute; bottom: 110px; transform: translateX(-50%); white-space: nowrap; font-size: 16.500px; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
 
-.ps5cc-panel { position: absolute; bottom: 116px; width: 380px; box-sizing: border-box; padding: 14px 12px 12px; border-radius: 14px; background: rgba(33,37,46,.98); box-shadow: 0 14px 50px rgba(0,0,0,.6); transform: translateX(-50%) translateY(10px); opacity: 0; pointer-events: none; transition: opacity .14s, transform .2s cubic-bezier(.16,1,.3,1); }
+.ps5cc-panel { position: absolute; bottom: 116px; width: 380px; box-sizing: border-box; padding: 14px 12px 12px; border-radius: 14px; background: #21252e; box-shadow: 0 14px 50px rgba(0,0,0,.6); transform: translateX(-50%) translateY(10px); opacity: 0; pointer-events: none; transition: opacity .14s, transform .2s cubic-bezier(.16,1,.3,1); }
 .ps5cc[data-zone="panel"] .ps5cc-panel { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
 .ps5cc[data-zone="panel"] .ps5cc-cards { opacity: .28; transition: opacity .15s; }
 .ps5cc-panel h2 { margin: 0 8px 10px; font: 600 15px/20px "Noto Sans", "Motiva Sans", sans-serif; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -55,3 +56,59 @@ html[data-ps5cc] body > div > .BasicUI > :not(.{{#cTzdmBsj0u8-}}) { opacity: 0 !
 .ps5cc-it.sure > span { opacity: 1; }
 .ps5cc::after { content: attr(data-bye); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; font-size: 26px; font-weight: 300; opacity: 0; pointer-events: none; transition: opacity .5s; }
 .ps5cc.bye::after { opacity: 1; }
+
+/* Menu Musique (Spotify en fond, musique.py), relevé sur des captures 4K de la console : panneau haut, lecteur puis listes. */
+.ps5cc-panel.sp { width: 509px; height: 640px; bottom: 138px; padding: 0; border-radius: 13px; background: linear-gradient(172deg, #11151a, #1b1f25 60%, #26292f); box-shadow: 0 10px 60px rgba(0,0,0,.55); }
+.ps5cc.musique[data-zone="panel"] .ps5cc-cards { opacity: 0; }
+.ps5cc.musique[data-zone="panel"] .ps5cc-shade { background: linear-gradient(to top, #05070b 6%, rgba(5,7,11,.8) 40%, rgba(5,7,11,.7)); }
+.ps5cc-panel.sp h2 { position: absolute; left: 19px; right: 19px; top: 17px; margin: 0; font: 400 20px/28px "Noto Sans", "Motiva Sans", sans-serif; opacity: .85; }
+.ps5sp-v { position: absolute; left: 0; right: 0; top: 60px; bottom: 0; overflow: hidden; border-radius: 0 0 13px 13px; }
+.ps5cc-panel.haut .ps5sp-v { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 34px); }
+.ps5sp-l { position: relative; padding-bottom: 14px; transition: transform .22s cubic-bezier(.16,1,.3,1); }
+.ps5sp-g { flex: 0 0 auto; width: 17px; height: 17px; }
+.ps5sp-cov { width: 223px; height: 223px; margin: 26px auto 0; background: #2a2f38 center / cover no-repeat; }
+.ps5sp-tt { display: flex; align-items: center; gap: 8px; margin: 32px 19px 0 22px; height: 32px; }
+.ps5sp-tt b { font-size: 21.500px; font-weight: 300; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps5sp-pg { position: relative; display: flex; justify-content: space-between; margin: 17px 19px 0; height: 22px; font: 600 13.500px/18px "Noto Sans", "Motiva Sans", sans-serif; }
+.ps5sp-pg .ps5cc-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; margin: 0; }
+.ps5sp-bt { display: flex; justify-content: center; gap: 17px; margin: 17px 0 0; height: 62px; }
+.ps5sp-b { position: relative; width: 58px; height: 58px; box-sizing: border-box; padding: 14px; border-radius: 50%; cursor: pointer; }
+.ps5sp-b.play, .ps5sp-b.pause { padding: 15px; }
+.ps5sp-b svg { display: block; width: 100%; height: 100%; }
+.ps5sp-b em { position: absolute; right: 3px; top: 5px; min-width: 20px; height: 15px; box-sizing: border-box; border-radius: 4px; background: #8d9096; color: #15181d; font: 700 10.500px/15px "Noto Sans", "Motiva Sans", sans-serif; text-align: center; }
+.ps5sp-b em.q { min-width: 16px; width: 16px; height: 16px; border-radius: 5px; }
+.ps5sp-b em.q::after { content: ""; position: absolute; inset: 4px; border: 1.500px solid #15181d; }
+.ps5sp-b.foc { background: #fff; color: #11141b; box-shadow: 0 0 0 3px #1a1e24, 0 0 0 5px #c9cde0; }
+.ps5cc-panel.sp h3 { margin: 22px 19px 8px; font: 400 18.500px/26px "Noto Sans", "Motiva Sans", sans-serif; opacity: .78; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps5sp-l > h3:first-child { margin-top: 4px; }
+.ps5sp-it { position: relative; display: flex; align-items: center; height: 101px; box-sizing: border-box; margin: 0 2px; padding: 0 17px; border-radius: 4px; cursor: pointer; }
+.ps5sp-it > u { flex: 0 0 75px; height: 75px; margin-right: 16px; background: #2a2f38 center / cover no-repeat; }
+.ps5sp-it > div { flex: 1; min-width: 0; }
+.ps5sp-it b { display: block; font-size: 21.500px; line-height: 32px; font-weight: 300; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps5sp-it span { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 17px; line-height: 24px; font-weight: 300; opacity: .82; overflow: hidden; white-space: nowrap; }
+.ps5sp-it::after { content: ""; position: absolute; left: 108px; right: 17px; bottom: 0; height: 1px; background: rgba(255,255,255,.1); }
+.ps5sp-it.nu { height: 66px; }
+.ps5sp-it.nu::after { left: 17px; }
+.ps5sp-it.nu > div { display: flex; align-items: center; gap: 14px; }
+.ps5sp-it.nu b { flex: 1; font-size: 19px; }
+.ps5sp-it.nu span { margin: 0; font-size: 16px; }
+.ps5sp-it.foc { background: rgba(255,255,255,.055); box-shadow: inset 0 0 0 2px #b9bdd6; }
+.ps5sp-it.foc::after { opacity: 0; }
+.ps5sp-vol { display: flex; align-items: center; gap: 16px; height: 62px; margin: 17px 58px 0; }
+.ps5sp-vol svg { width: 30px; height: 30px; }
+.ps5sp-vol .ps5cc-bar { flex: 1; margin: 0; height: 6px; }
+.ps5sp-vol > b { flex: 0 0 34px; font-size: 18px; font-weight: 400; text-align: right; }
+.ps5sp-aide { position: absolute; right: 9px; bottom: -32px; display: flex; gap: 26px; font: 600 16px/24px "Noto Sans", "Motiva Sans", sans-serif; }
+.ps5sp-aide span { display: flex; align-items: center; gap: 7px; }
+.ps5sp-aide i { position: relative; width: 23px; height: 21px; border-radius: 5px; background: #b4b6ba; }
+.ps5sp-aide i.q { width: 22px; height: 22px; border-radius: 50%; }
+.ps5sp-aide i.q::after { content: ""; position: absolute; inset: 6px; border: 2px solid #15181d; }
+.ps5sp-aide i.o::after { content: ""; position: absolute; left: 5px; right: 5px; top: 5px; height: 2px; background: #15181d; box-shadow: 0 4.500px #15181d, 0 9px #15181d; }
+.ps5sp-in { display: flex; flex-direction: column; align-items: center; padding: 14px 40px 8px; text-align: center; }
+.ps5sp-in .ps5sp-g { width: 44px; height: 44px; }
+.ps5sp-in b { margin-top: 14px; font-size: 21.500px; font-weight: 400; }
+.ps5sp-in p { margin: 10px 0 0; font-size: 16.500px; line-height: 24px; font-weight: 300; opacity: .82; }
+.ps5cc.musique[data-zone="panel"] .ps5cc-ico { opacity: .34; }
+.ps5cc.musique[data-zone="panel"] .ps5cc-ico.foc { opacity: 1; background: none; color: #fff; box-shadow: none; }
+.ps5sp-in + .ps5sp-it { margin-top: 20px; }
+.ps5cc.jeu.musique[data-zone="panel"] .ps5cc-shade { background: linear-gradient(to top, #05070b 8%, rgba(5,7,11,.95) 40%, rgba(5,7,11,.92)); }   /* par-dessus un jeu, gamescope mélange plus clair */

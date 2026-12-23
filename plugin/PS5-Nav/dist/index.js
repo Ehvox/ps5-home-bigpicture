@@ -241,16 +241,19 @@ function ps5navInstall(win, log) {
   const medRow = () => { const used = mediaIds().used || []; medList = medApps.length ? [{ k: 'tv', name: 'TV et vidéo' }, ...medApps.filter(m => m.row || m.and || used.includes(m.id)), { k: 'all', name: 'Toutes les applications' }] : []; };
   const medOf = id => medApps.find(m => m.id === id);
   const medPop = id => (medTv.l || {})[id] || [];
-  const medMix = (from, n) => { const l = medList.filter(m => m.id).map(m => medPop(m.id).map(x => ({ ...x, m }))), o = [], seen = new Set(); for (let i = from; i < 12 && o.length < n; i++) for (const a of l) if (a[i] && !seen.has(a[i].t) && o.length < n) { seen.add(a[i].t); o.push(a[i]); } return o; };
+  const medMix = n => { const l = medList.filter(m => m.id).map(m => medPop(m.id).map(x => ({ ...x, m }))), o = [], seen = new Set(); for (let i = 0; i < 12 && o.length < n; i++) for (const a of l) if (a[i] && !seen.has(a[i].t) && o.length < n) { seen.add(a[i].t); o.push(a[i]); } return o; };
+  let medAndVu = '';
   const medAnd = () => fetch(MEDIA_BASE + 'android.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {   // applis Android TV installées : leur tuile ouvre l'appli au lieu du site
-    if (!j) return; const st = { id: 'playstore', name: 'Play Store', color: '#34a853', sub: 'Installer des applis Android TV', icon: 'playstore.png', pad: 'web' };
+    if (!j || (medAndVu === JSON.stringify(j) && medApps.some(m => m.id === 'playstore'))) return; medAndVu = JSON.stringify(j); const st = { id: 'playstore', name: 'Play Store', color: '#34a853', sub: 'Installer des applis Android TV', icon: 'playstore.png', logo: 'playstore-logo.png', pad: 'web' };
     const plus = (j._autres || []).map(x => ({ ...x, url: '', color: '#5a6b8c', sub: 'Application Android TV', pad: 'tv', plus: 1 }));      // appli sans fiche ici : son nom et son icône Android
     medApps = [...medApps.filter(m => m.id !== st.id && !m.plus).map(m => ({ ...m, and: j[m.id] || '' })), ...plus, { ...st, and: j[st.id] || '' }]; for (const m of medApps) ledMedia[m.id] = m.color.replace('#', ''); medRow(); medKey = ''; tags();
   });
-  let medRun = false; const medRe = setInterval(() => { const r = SteamUIStore.RunningApps.length > 0; if (medRun && !r) medAnd(); medRun = r; }, 1500);      // retour d'une appli : une installation a pu changer les tuiles
-  fetch(MEDIA_BASE + 'index.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(async l => { medApps = l; for (const m of l) ledMedia[m.id] = m.color.replace('#', ''); await medAnd(); medRow(); tags(); return mediaTv(l, t => { medTv = t; medKey = ''; tags(); }); }).catch(() => {});
+  // titres : relus en arrière-plan ; page déjà affichée = gardés pour la prochaine ouverture, rien ne bouge sous les yeux
+  let medTvN = null, medT = 0; const medMaj = () => { medT = Date.now(); mediaTv(medApps, t => { if (medOn && medTv.l) { medTvN = t; return; } medTv = t; medKey = ''; tags(); }).catch(() => {}); };
+  let medRun = false; const medRe = setInterval(() => { if (medApps.length && Date.now() - medT > 18e5 && !SteamUIStore.RunningApps.length) medMaj(); const r = SteamUIStore.RunningApps.length > 0; if (medRun && !r) medAnd(); medRun = r; }, 1500);      // retour d'une appli : une installation a pu changer les tuiles
+  fetch(MEDIA_BASE + 'index.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(async l => { medApps = l; for (const m of l) ledMedia[m.id] = m.color.replace('#', ''); await medAnd(); medRow(); tags(); medMaj(); }).catch(() => {});
   const setTop = v => { top = v; doc.documentElement.classList.toggle('ps5nav-top', !!v); tabDraw(); };
-  const setMed = v => { if (v === medOn) return; medOn = v; medZ = 0; if (v) { medRow(); medAnd(); } put(doc.documentElement, 'data-ps5-med', v ? '1' : ''); tags(); ambTick(); };
+  const setMed = v => { if (v === medOn) return; medOn = v; medZ = 0; if (medTvN) { medTv = medTvN; medTvN = null; medKey = ''; } if (v) { medRow(); medAnd(); } put(doc.documentElement, 'data-ps5-med', v ? '1' : ''); tags(); ambTick(); };
   const tabDir = (b, e) => {
     if (top) {
       if (b === DOWN) { setTop(0); navSound(); }
@@ -281,8 +284,8 @@ function ps5navInstall(win, log) {
     try { n.BTakeFocus(); } catch (e) { return; }
     setTop(medOn ? 2 : 1); navSound();
   };
-  const medZones = () => { const m = medList[medSel]; if (!m) return []; if (m.k === 'all') return ['grid']; if (m.k === 'tv') return [medMix(0, 1).length && 'ban', 'pil', medMix(2, 1).length && 'crd'].filter(Boolean); return ['open', medPop(m.id).length > 1 && 'crd'].filter(Boolean); };
-  const medMove = d => { const n = medSel + d; if (n < 0 || n >= medList.length) return; medSel = n; medZ = 0; medX = {}; sweep(d); navSound(); tags(); };
+  const medZones = () => { const m = medList[medSel]; if (!m) return []; if (m.k === 'all') return ['grid']; if (m.k === 'tv') return [medMix(1).length && 'ban', 'pil', medMix(7).length > 6 && 'crd'].filter(Boolean); return ['open', medPop(m.id).length > 1 && 'crd'].filter(Boolean); };
+  const medMove = d => { const n = medSel + d; if (n < 0 || n >= medList.length) return; medSel = n; medDir = d; medZ = 0; medX = {}; sweep(d); navSound(); tags(); };
   const medGo = () => {
     const m = medList[medSel]; if (!m) return; const z = medZones()[medZ - 1];
     if (!z && m.k) { snd('enter'); medZ = 1; tabDraw(); return; }
@@ -291,6 +294,7 @@ function ps5navInstall(win, log) {
     snd('enter');
     mediaLaunch(a, u).catch(e => { console.warn('[PS5 Nav] média', e); try { DeckyPluginLoader.toaster.toast({ title: a.name, body: 'Ouverture impossible : ' + (e.message || e) }); } catch (x) {} });
   };
+  spApp = () => { const m = medOf('spotify'); if (m) mediaLaunch(m).catch(e => console.warn('[PS5 Nav] média', e)); };
   const onTabClick = e => {
     const x = e.target.closest && e.target.closest('.ps5-tabs [data-t], .ps5-med [data-m], .ps5-med .pan.on [data-z], .ps5-pgb [data-p]'); if (!x) return; block(e);
     if (x.dataset.p) { pgSet(+x.dataset.p); snd('enter'); pgGo(); return; }
@@ -298,20 +302,38 @@ function ps5navInstall(win, log) {
     if (x.dataset.z) { const k = x.dataset.z; medZ = medZones().indexOf(k) + 1; medX[k] = [...medEl.querySelectorAll('.pan.on [data-z="' + k + '"]')].indexOf(x); tabDraw(); medGo(); return; }
     const i = +x.dataset.m; if (i !== medSel) { medSel = i; medZ = 0; medX = {}; navSound(); tags(); } else medGo();
   };
-  const medIcon = m => m.icon ? 'background-image:url(&quot;' + MEDIA_BASE + hesc(m.icon) + '&quot;)' : '';
+  const medIcon = m => m.icon ? 'background-image:url(&quot;' + MEDIA_BASE + hesc(m.icon) + '?' + ART_V + '&quot;)' : '';
+  const medLogo = (m, c) => m.logo ? '<img class="lg ' + (c || '') + '" alt="" src="' + MEDIA_BASE + hesc(m.logo) + '?' + ART_V + '">' : '';
   const medPic = x => ' style="background-image:url(&quot;' + hesc(x.b) + '&quot;)"';
   const medGoTo = (z, m, x) => ' data-z="' + z + '" data-a="' + m.id + '"' + (x && x.u ? ' data-u="' + hesc(x.u) + '"' : '');
-  const medCards = (l, m) => '<div class="ln crd">' + l.map(x => '<div class="cd"' + medGoTo('crd', x.m || m, x) + '><i' + medPic(x) + '></i><b>' + hesc(x.t) + '</b><span>' + hesc((x.m || m).name) + '</span></div>').join('') + '</div>';
+  const medCards = (l, m) => '<div class="ln crd">' + l.map(x => '<div class="cd"' + medGoTo('crd', x.m || m, x) + '><i' + medPic(x) + '></i><b>' + hesc(x.t) + '</b><span>' + hesc((x.m || m).name) + (x.n ? ' · <u>' + x.n + '</u>' : '') + '</span></div>').join('') + '</div>';
   const medHtml = m => {
     if (m.k === 'all') return '<div class="mgrid">' + medApps.map(a => '<div class="ga"' + medGoTo('grid', a) + '><i style="' + medIcon(a) + '"></i><b>' + hesc(a.name) + '</b><span>' + hesc(a.sub) + '</span></div>').join('') + '</div>';
     if (m.k === 'tv') {
-      const ban = medMix(0, 6), crd = medMix(2, 12);
-      return (ban.length ? '<div class="ln ban">' + ban.map(x => '<div class="bn" style="--bc:' + x.m.color + '"' + medGoTo('ban', x.m, x) + '><i' + medPic(x) + '></i><h2>' + hesc(x.t) + '</h2><div class="sv"><u style="' + medIcon(x.m) + '"></u><span>' + (x.s ? 'Série' : 'Film') + '</span><b>' + hesc(x.m.name) + '</b></div></div>').join('') + '</div>' : '') +
-        '<div class="ln pil">' + medApps.map(a => '<div class="pl"' + medGoTo('pil', a) + '><i style="' + medIcon(a) + '"></i><b>' + hesc(a.name) + '</b></div>').join('') + '</div>' +
+      const mix = medMix(18), ban = mix.slice(0, 6), crd = mix.slice(6);
+      return (ban.length ? '<div class="ln ban">' + ban.map(x => '<div class="bn" style="--bc:' + x.m.color + '"' + medGoTo('ban', x.m, x) + '><i' + medPic(x) + '></i><h2>' + hesc(x.t) + '</h2><div class="sv">' + (medLogo(x.m) || '<b>' + hesc(x.m.name) + '</b>') + '<span>' + (x.s ? 'Série' : 'Film') + '</span><b>' + (x.n || 'En streaming') + '</b></div></div>').join('') + '</div>' : '') +
+        '<div class="ln pil">' + medApps.map(a => '<div class="pl"' + medGoTo('pil', a) + '>' + (medLogo(a) || '<b>' + hesc(a.name) + '</b>') + '</div>').join('') + '</div>' +
         (crd.length ? '<h3>Populaires en ce moment</h3>' + medCards(crd) : '');
     }
     const l = medPop(m.id);
-    return '<div class="mi"><h1>' + hesc(m.name) + '</h1><p>' + hesc(m.sub) + '</p><em' + medGoTo('open', m) + '>Ouvrir</em>' + (l.length > 1 ? '<h3>Populaires sur ' + hesc(m.name) + '</h3>' + medCards(l.slice(0, 10), m) : '') + '</div>';
+    return '<div class="mi"><h1>' + (medLogo(m) || hesc(m.name)) + '</h1><p>' + hesc(m.sub) + '</p><em' + medGoTo('open', m) + '>Ouvrir</em>' + (l.length > 1 ? '<h3>Populaires sur ' + hesc(m.name) + '</h3>' + medCards(l.slice(0, 10), m) : '') + '</div>';
+  };
+  // fond d'un service : même fondu balayé que l'accueil des jeux (bgShow), une fois l'image décodée ; les voisins sont chargés d'avance.
+  let medBgUrl = null, medDir = 0; const medImgs = new Map();
+  const medImg = u => { let i = medImgs.get(u); if (!i) { i = new win.Image(); i.decoding = 'async'; i.src = u; i.pret = i.decode().catch(() => {}); medImgs.set(u, i); } return i; };
+  const medBack = m => {
+    const g = medEl.querySelector('.mbg'), h = m.id && medPop(m.id)[0], u = h ? h.b : '', dir = medDir; if (!g || (medBgUrl === u && g.childElementCount)) return; medBgUrl = u;
+    const go = () => {
+      if (medBgUrl !== u || !g.isConnected) return;
+      const L = doc.createElement('div'), old = g.lastElementChild; L.className = 'ps5-bgl' + (dir > 0 ? ' r' : '') + (u ? '' : ' nu');
+      if (u) for (const c of ['full', 'lead']) { const i = doc.createElement('img'); i.className = c; i.decoding = 'sync'; i.src = u; L.appendChild(i); }
+      g.appendChild(L); const done = () => { while (g.firstElementChild && g.firstElementChild !== L && L.parentElement === g) g.firstElementChild.remove(); const l = L.querySelector('.lead'); if (l) l.remove(); };
+      g.classList.toggle('vide', !u); if (!u) { const x = old && anim(old, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); if (x) x.onfinish = done; else done(); return; }
+      anim(L.children[1], K_LEAD, { duration: BG_MS, fill: 'both' }); anim(L.children[0], K_FULL, { duration: BG_MS, fill: 'both' }).onfinish = done;
+      if (dir) { anim(L, slideK(K_IN, dir), { duration: SLIDE_MS }); if (old) anim(old, slideK(K_OUT, -dir), { duration: SLIDE_MS, fill: 'forwards' }); }
+    };
+    win.setTimeout(() => u ? medImg(u).pret.then(go) : go(), 60);
+    win.setTimeout(() => { for (const d of [1, -1]) { const n = medList[medSel + d], x = n && n.id && medPop(n.id)[0]; if (x) medImg(x.b); } }, 500);
   };
   const tabDraw = () => {
     const home = doc.documentElement.hasAttribute('data-ps5-top') && /^\/library\/home/.test(curPath() || '/library/home'), root = doc.querySelector('.BasicUI');
@@ -327,17 +349,15 @@ function ps5navInstall(win, log) {
     if (!medOn) put(doc.documentElement, 'data-ps5-mc', ''), put(doc.documentElement, 'data-ps5-medz', '');
     const rk = medList.map(x => x.id || x.k).join(), m = medList[medSel]; if (!m) return;
     if (medDrawn !== rk) {
-      medDrawn = rk; medKey = '';
-      medEl.innerHTML = '<div class="mbg"></div><div class="ps5-mglow"></div><div class="row">' + medList.map((x, i) => '<div class="mt' + (x.k ? ' k' : '') + '" data-m="' + i + '" style="' + (x.k ? '' : medIcon(x)) + '">' + (x.k === 'tv' ? MED_TV : x.k ? MED_ALL : '') + '</div>').join('') + '</div>';
+      medDrawn = rk; medKey = ''; medBgUrl = null;
+      medEl.innerHTML = '<div class="mbg"></div><div class="row">' + medList.map((x, i) => '<div class="mt' + (x.k ? ' k' : '') + '" data-m="' + i + '" style="' + (x.k ? '' : medIcon(x)) + '">' + (x.k === 'tv' ? MED_TV : x.k ? MED_ALL : '') + '</div>').join('') + '</div>';
     }
     const key = (m.id || m.k) + (medTv.d || '');
     if (medKey !== key) {                        // autre tuile : l'ancien contenu disparaît, le nouveau remonte
       medKey = key; medEl.querySelectorAll('.pan').forEach(x => x.remove());
       const p = doc.createElement('div'); p.className = 'pan on ' + (m.k || 'app'); p.innerHTML = medHtml(m); medEl.appendChild(p);
-      anim(p, [{ opacity: 0, translate: '0 31px' }, { opacity: 1, translate: '0 0' }], { duration: 300, delay: 120, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
-      const g = medEl.querySelector('.mbg'), h = m.id && medPop(m.id)[0], old = [...g.children]; let el = null;
-      if (h) { el = doc.createElement('i'); el.style.backgroundImage = 'url("' + h.b + '")'; g.appendChild(el); anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 120, fill: 'backwards' }); }
-      old.forEach(x => { const a = anim(x, [{ opacity: 1 }, { opacity: 0 }], { duration: 320, delay: h ? 200 : 0, fill: 'forwards' }); if (a) a.onfinish = () => x.remove(); else x.remove(); });
+      [...p.querySelectorAll('.mi > *, .ln, h3, .mgrid')].forEach((x, i) => anim(x, [{ opacity: 0, translate: '0 26px' }, { translate: '0 0' }], { duration: 420, delay: 110 + Math.min(i, 5) * 38, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));      // les lignes montent l'une après l'autre
+      medBack(m);
     }
     medEl.style.setProperty('--mc', m.color || '#5b7cff'); medEl.style.setProperty('--ms', medSel); put(doc.documentElement, 'data-ps5-mc', medOn && m.color || '');
     medEl.querySelectorAll('.mt').forEach((x, i) => x.classList.toggle('on', i === medSel));
@@ -1463,7 +1483,7 @@ const musSync = win => {
   const path = (() => { try { return sndWin().m_history.location.pathname || ''; } catch (x) { return ''; } })();
   const place = /^\/(library\/home|library\/app\/\d+|settings|account|ps5-)/.test(path);
   const loud = () => [...D.querySelectorAll('video')].some(v => !v.paused && !v.muted && v.volume > 0);
-  if (mode === 'off' || !place || runningApp() || Date.now() < musHold || D.querySelector('.ps5-bootfade') || loud()) { if (musKey) musStop(runningApp() || Date.now() < musHold ? .5 : 1.2); return; }
+  if (mode === 'off' || !place || runningApp() || spQuiet() || Date.now() < musHold || D.querySelector('.ps5-bootfade') || loud()) { if (musKey) musStop(runningApp() || Date.now() < musHold ? .5 : 1.2); return; }
   const quiet = boostOn === false || Date.now() - lastInput >= BOOST_IDLE_MS;      // même règle que les 350 / 1000 MHz
   musHush(quiet); if (quiet || musLock) return;
   const pm = /^\/library\/app\/(\d+)/.exec(path), sel = pm ? pm[1] : path === '/library/home' && e.getAttribute('data-ps5-app') || '';
@@ -1476,17 +1496,28 @@ const musSync = win => {
 };
 // Lancement d'un jeu, comme sur la console : son illustration plein écran et son logo, à la place du logo Steam sur fond noir.
 // Affiché dès l'appui, retiré quand le jeu a pris l'écran et qu'on revient à l'interface. Style : launch.css.
-let launchEl = null, launchAsk = null, launchAt = 0, launchT0 = 0;
+let launchMed = 0, launchVu = false, launchEl = null, launchAsk = null, launchAt = 0, launchT0 = 0;
+// Médias : l'écran de lancement devient un simple fond noir sous l'appli (« tenu »). Dès que l'appli s'efface, on passe à l'accueil dessous, puis il s'ouvre.
+const launchHold = () => { if (launchEl && launchMed && !launchVu) { launchVu = true; const e = launchEl; setTimeout(() => e.classList.add('tenu'), 400); } };
+let launchFin = 0;
+const launchBack = () => {
+  if (!launchMed) return; launchMed = 0; launchFin = Date.now(); let e = launchEl;
+  if (!e && sndWin().m_history.location.pathname === '/apprunning') { const D = sndWin().BrowserWindow.document; e = launchEl = D.createElement('div'); e.className = 'ps5-launch media tenu'; e.style.animation = 'none'; D.body.appendChild(e); }      // retiré par le centre de contrôle
+  if (/^\/(apprunning|library\/app\/)/.test(sndWin().m_history.location.pathname)) DFL.Navigation.Navigate('/library/home');
+  if (!e) return; const t = Date.now(), D = sndWin().BrowserWindow.document;
+  const iv = setInterval(() => { if ((D.documentElement.hasAttribute('data-ps5-med') && D.querySelector('.ps5-med .pan') && Date.now() - t > 80) || Date.now() - t > 1500) { clearInterval(iv); if (launchEl === e) launchHide(); } }, 40);
+};
 const launchHide = now => {
   const e = launchEl; launchEl = null; if (!e) return;
   if (now) { e.remove(); return; }
-  try { e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).onfinish = () => e.remove(); } catch (x) { e.remove(); }
+  try { e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: e.classList.contains('media') ? 240 : 350, fill: 'forwards' }).onfinish = () => e.remove(); } catch (x) { e.remove(); }
   setTimeout(() => e.remove(), 600);
 };
 const launchShow = gid => {
   try {
+    if (launchEl && launchMed && !launchVu && Date.now() - launchT0 < 9000 && String((appStore.GetAppOverviewByAppID(launchMed) || {}).m_gameid) === String(gid)) return;      // déjà posé par mediaLaunch
     launchHide(true);
-    let a = null; for (const x of appStore.allApps) if (String(x.m_gameid || x.gameid || x.appid) === String(gid)) { a = x; break; }
+    launchMed = 0; let a = null; for (const x of appStore.allApps) if (String(x.m_gameid || x.gameid || x.appid) === String(gid)) { a = x; break; }
     a = a || appStore.GetAppOverviewByAppID(+gid); if (!a) return;
     const doc = sndWin().BrowserWindow.document, e = doc.createElement('div'), media = Object.values(mediaIds()).includes(a.appid);
     e.className = 'ps5-launch' + (media ? ' media' : '');
@@ -1497,14 +1528,16 @@ const launchShow = gid => {
     e.innerHTML = '<div class="art"></div><div class="veil"></div><div class="logo"></div><h1></h1><i></i>';
     e.children[0].style.backgroundImage = [own, ...art.slice(0, 2)].filter(Boolean).map(url).join(', ');
     const h1 = e.querySelector('h1'), lg = e.querySelector('.logo'); h1.textContent = a.display_name;
-    if (media) lg.style.backgroundImage = url(art[0]);
+    if (media) { const k = Object.keys(mediaIds()).find(x => mediaIds()[x] === a.appid); e.dataset.k = k; e.children[0].remove(); const i = new Image(); i.onload = () => { lg.style.backgroundImage = url(i.src); h1.remove(); }; i.src = MEDIA_BASE + k + '-logo.png?' + ART_V; launchMed = a.appid; launchVu = false; }
     else if (logo) { const i = new Image(); i.onload = () => { if (i.naturalWidth > 8) { lg.style.backgroundImage = url(logo); h1.remove(); } }; i.src = logo; }
     doc.body.appendChild(e); launchEl = e; launchT0 = Date.now(); launchAt = 0;
   } catch (x) { console.warn('[PS5 Nav] lancement', x); launchHide(true); }
 };
 const launchTick = () => {
   if (!launchEl) return;
+  if (launchVu) { if (launchMed && runningApp() && sndWin().m_history.location.pathname !== '/apprunning') { launchHide(); } return; }      // retour à l'accueil par le menu PS, appli toujours ouverte
   const path = sndWin().m_history.location.pathname || '', t = Date.now();
+  if (launchMed && t - launchT0 > 12000 && !runningApp()) { launchMed = 0; launchHide(); return; }      // l'appli n'est jamais partie
   if (path === '/apprunning' && t - launchT0 < 180000) return;                            // Steam attend le jeu, ou le jeu est à l'écran
   if (t - launchT0 < 4000 && !launchAt) return;
   if (launchAt ? t - launchAt > 2500 : t - launchT0 > 90000) launchHide();
@@ -1514,7 +1547,7 @@ function gameOn() {      // annonces de Steam : lancement demandé, jeu démarr�
   if (gameEv.length) return;
   window.__ps5nav = { get etat() { return { musique: musKey, titre: musTitle, mode: musMode(), ctx: musCtx && musCtx.state, led: ledFor, choix: musSel, veille: musQuiet, gain: musOut && +musOut.gain.value.toFixed(4), boost: boostOn }; }, liste: musList, son: () => ({ ctx: musCtx, out: musOut, now: musNow }), pousse: t => { lastInput = Date.now() - t; boostSync(true); }, led: ledColors, palette: ledPal, images: artOf, cherche: musFind, lance: launchShow, fin: launchHide };
   const reg = f => { try { const r = f(); if (r) gameEv.push(r); } catch (e) { console.warn('[PS5 Nav] annonce', e); } };
-  reg(() => SteamClient.Apps.RegisterForGameActionStart((n, id, act) => { if (act === 'LaunchApp') { musHold = Date.now() + 30000; musStop(.6); launchShow(id); } }));
+  reg(() => SteamClient.Apps.RegisterForGameActionStart((n, id, act) => { if (act === 'LaunchApp') { musHold = Date.now() + 30000; musStop(.6); launchShow(id); const ids = mediaIds(), a = Object.values(ids).find(v => typeof v === 'number' && v !== ids.spotify && String((appStore.GetAppOverviewByAppID(v) || {}).m_gameid) === String(id)); if (a && spOn()) spCmd('pause'); } }));
   reg(() => SteamClient.Apps.RegisterForGameActionEnd(() => { clearTimeout(launchAsk); musHold = Math.min(musHold, Date.now() + 6000); launchAt = Date.now(); }));
   // Steam a une question (conflit de sauvegarde, licence, choix du mode) ou une erreur : on rend l'écran tout de suite
   // (UserRequest est aussi envoyé pour des étapes sans question : elles enchaînent aussitôt sur une autre étape)
@@ -1524,16 +1557,20 @@ function gameOn() {      // annonces de Steam : lancement demandé, jeu démarr�
   reg(() => SteamClient.GameSessions.RegisterForAppLifetimeNotifications(n => {
     setTimeout(ledSync, 300);
     // service de l'onglet Médias refermé : retour à l'accueil (sa page de jeu est vide)
+    if (n && !n.bRunning && Object.values(mediaIds()).includes(n.unAppID)) launchBack();
     if (n && !n.bRunning && Object.values(mediaIds()).includes(n.unAppID)) setTimeout(() => { if (!runningApp() && /^\/(apprunning|library\/app\/)/.test(sndWin().m_history.location.pathname)) DFL.Navigation.Navigate('/library/home'); }, 400);
   }));
-  reg(() => SteamClient.System.UI.RegisterForFocusChangeEvents(e => { const id = runningApp(); if (launchEl && id && (e.rgFocusable || []).some(f => f.appid === id)) setTimeout(() => { if (Date.now() - launchT0 > 1200) launchHide(true); }, 1500); }));
+  reg(() => SteamClient.System.UI.RegisterForFocusChangeEvents(e => {
+    const id = runningApp(); if (launchMed) { const la = (e.rgFocusable || []).some(f => f.appid === launchMed); if (la) launchHold(); else if (launchVu) launchBack(); return; }
+    if (launchEl && id && (e.rgFocusable || []).some(f => f.appid === id)) setTimeout(() => { if (Date.now() - launchT0 > 1200) launchHide(true); }, 1500);
+  }));
   ccIv = setInterval(() => { try { if (!cc && ccMenu().m_eOpenSideMenu === 1) menuAttach(); } catch (e) {} }, 60);
   musIv = setInterval(() => { try { const w = sndWin().BrowserWindow; if (w && current) musSync(w); } catch (e) {} try { ledSync(); } catch (e) {} try { launchTick(); } catch (e) {} }, 500);
-  rowRankSafe(); rowIv = setInterval(() => rowRankSafe(), 3000);
+  spLoop(); rowRankSafe(); rowIv = setInterval(() => rowRankSafe(), 3000);
 }
 function gameOff() {
   gameEv.forEach(r => { try { (r.unregister || r.Unregister).call(r); } catch (e) {} }); gameEv = [];
-  clearInterval(musIv); clearInterval(ccIv); clearInterval(rowIv); rowRankSafe(true); launchHide(true); musStop(.2); ledRe.forEach(clearTimeout);
+  spGen++; clearInterval(musIv); clearInterval(ccIv); clearInterval(rowIv); rowRankSafe(true); launchHide(true); musStop(.2); ledRe.forEach(clearTimeout);
   const c = musCtx; if (c) setTimeout(() => c.close().catch(() => {}), 400);
 }
 
@@ -1548,7 +1585,17 @@ const rowRank = off => {
     if (add) { n--; if (a.mru_index === undefined) a.mru_index = 1000 + i; } else if (a.mru_index !== undefined) a.mru_index = undefined;
   });
 };
-const rowRankSafe = off => { try { rowRank(off); } catch (e) { console.warn('[PS5 Nav] rangée', e); } };
+// Après un démarrage de Steam, les fiches des jeux ne sont pas surveillées : un rang écrit dessus ne rafraîchit pas la rangée. Steam surveille la
+// liste des fiches et y remplace celle qui change : on fait pareil avec une seule fiche, seulement si la rangée ne suit pas (5 essais au plus).
+let rowTry = 0;
+const rowPush = () => {
+  const all = collectionStore.allRecentAppsCollection.allApps, rec = new Set(collectionStore.recentAppsCollection.allApps.map(a => a.appid));
+  const a = all.find(x => (x.mru_index !== undefined) !== rec.has(x.appid));
+  if (!a) { rowTry = 0; return; }
+  if (rowTry++ >= 5) return;
+  appStore.m_mapApps.set(a.appid, Object.create(Object.getPrototypeOf(a), Object.getOwnPropertyDescriptors(a)));
+};
+const rowRankSafe = off => { try { rowRank(off); rowPush(); } catch (e) { console.warn('[PS5 Nav] rangée', e); } };
 
 // ---- services de l'onglet « Médias » : Google Chrome (Flatpak) en plein écran, un profil par service. Chaque service est un raccourci
 // Steam (créé au premier lancement, masqué de la bibliothèque) : la manette, le menu PS et l'arrêt marchent comme pour un jeu.
@@ -1556,25 +1603,31 @@ const MEDIA_BASE = '/themes_custom/PS5 Home/medias/', MEDIA_KEY = 'ps5nav-medias
 const mediaIds = () => { try { return JSON.parse(localStorage.getItem(MEDIA_KEY)) || {}; } catch (e) { return {}; } };
 const HOME = '/home/deck';      // dossier de l'utilisateur, mis à jour par install-ps5nav.sh
 const MEDIA_AND = HOME + '/.local/share/bc250-androidtv/lancer.sh';      // m.and = paquet Android : l'appli Android TV, sinon le site dans Chrome
+const MEDIA_WEB = HOME + '/.local/share/bc250-androidtv/site.sh';
 const mediaArgs = (m, url) => m.and ? m.and + (url && /^(canal|disney|appletv|prime)$/.test(m.id) ? ' "' + String(url).replace(/["\\$`\s]/g, encodeURIComponent) + '"' : '') : 'run --filesystem=/run/udev:ro --env=LANGUAGE=fr --env=LANG=fr_FR.UTF-8 com.google.Chrome --user-data-dir=' + HOME + '/.var/app/com.google.Chrome/ps5-medias/' + m.id +
   ' --accept-lang=fr-FR,fr --force-dark-mode --disable-features=Translate --no-first-run --no-default-browser-check --password-store=basic --hide-crash-restore-bubble --autoplay-policy=no-user-gesture-required' +
   (m.pad === 'web' ? ' --enable-spatial-navigation --force-device-scale-factor=1.4' : '') + (m.ua ? ' "--user-agent=' + m.ua + '"' : '') + ' --kiosk "' + String(url || m.url).replace(/["\\$`\s]/g, encodeURIComponent) + '"';
+const ART_V = 't3';      // version des tuiles (ps5-tuiles.py)
 const mediaApp = async (m, url) => {
   const ids = mediaIds(); let id = ids[m.id];
   if (!id || !appStore.GetAppOverviewByAppID(id)) {
-    id = await SteamClient.Apps.AddShortcut(m.name, m.and ? MEDIA_AND : '/usr/bin/flatpak', '/usr/bin', mediaArgs(m));
+    id = await SteamClient.Apps.AddShortcut(m.name, m.and ? MEDIA_AND : MEDIA_WEB, '/usr/bin', mediaArgs(m));
     for (let i = 0; i < 40 && !appStore.GetAppOverviewByAppID(id); i++) await new Promise(r => setTimeout(r, 100));
     if (!appStore.GetAppOverviewByAppID(id)) throw new Error('raccourci non créé');
     ids[m.id] = id; localStorage.setItem(MEDIA_KEY, JSON.stringify(ids));
     SteamClient.Apps.SetShortcutName(id, m.name);
-    try {
-      const b = new Uint8Array(await (await fetch(MEDIA_BASE + m.icon)).arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x);
-      for (const t of [0, 3]) await SteamClient.Apps.SetCustomArtworkForApp(id, btoa(s), 'png', t);      // affiche et bannière : son icône
-    } catch (e) { console.warn('[PS5 Nav] icône', e); }
     try { collectionStore.SetAppsAsHidden([id], true); } catch (e) { console.warn('[PS5 Nav] masquer', e); }
   }
-  SteamClient.Apps.SetShortcutExe(id, '"' + (m.and ? MEDIA_AND : '/usr/bin/flatpak') + '"');
-  SteamClient.Apps.SetShortcutLaunchOptions(id, mediaArgs(m, url));
+  if (ids['art_' + m.id] !== ART_V) {
+    try {
+      const b = new Uint8Array(await (await fetch(MEDIA_BASE + m.icon + '?' + ART_V)).arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x);
+      for (const t of [0, 3]) await SteamClient.Apps.SetCustomArtworkForApp(id, btoa(s), 'png', t);      // affiche et bannière : sa tuile
+      const k = mediaIds(); k['art_' + m.id] = ART_V; localStorage.setItem(MEDIA_KEY, JSON.stringify(k));
+    } catch (e) { console.warn('[PS5 Nav] icône', e); }
+  }
+  const exe = '"' + (m.and ? MEDIA_AND : MEDIA_WEB) + '"', opt = mediaArgs(m, url), cle = exe + opt, k = mediaIds();
+  mediaNeuf = k['cmd_' + id] !== cle;
+  if (mediaNeuf) { SteamClient.Apps.SetShortcutExe(id, exe); SteamClient.Apps.SetShortcutLaunchOptions(id, opt); k['cmd_' + id] = cle; localStorage.setItem(MEDIA_KEY, JSON.stringify(k)); }
   await mediaPad(id, m).catch(e => console.warn('[PS5 Nav] manette', e));
   return id;
 };
@@ -1594,32 +1647,139 @@ const mediaPad = async (id, m) => {
     }
   }
 };
-let mediaT = 0;
+let spApp = null, mediaT = 0, mediaNeuf = false, medPrise = null;
+// Appli Android : le service bc250-android l'ouvre, cachée, dès l'appui, pendant que Steam lance le raccourci (~1 s). Sans réponse : le raccourci s'en charge seul.
+const mediaPre = async (m, url) => {
+  if (!m.and) return false; if (!/^(canal|disney|appletv|prime)$/.test(m.id)) url = '';      // comme mediaArgs : seules ces applis savent ouvrir une adresse
+  for (let i = 0; i < 2; i++) try {
+    medPrise = medPrise || await (await fetch(MEDIA_BASE + 'prise.json', { cache: 'no-store' })).json();
+    await fetch('http://127.0.0.1:' + medPrise.port + '/' + medPrise.jeton + '?' + new URLSearchParams({ paquet: m.and, url: url || '' }), { mode: 'no-cors', signal: AbortSignal.timeout(400) }); return true;
+  } catch (e) { medPrise = null; }
+  return false;
+};
 const mediaLaunch = async (m, url) => {
-  if (Date.now() - mediaT < 4000) return; mediaT = Date.now();      // double appui : deux lancements à la suite s'annulent
-  const id = await mediaApp(m, url), a = appStore.GetAppOverviewByAppID(id);
+  if (!url && runningApp() && runningApp() === mediaIds()[m.id] && Date.now() - launchFin > 1500) { SteamUIStore.NavigateToRunningApp(); return; }      // déjà ouvert dessous : on y retourne
+  for (let i = 0; i < 50 && Object.values(mediaIds()).includes(runningApp()); i++) await new Promise(r => setTimeout(r, 100));      // le service précédent finit de se fermer
+  if (Date.now() - mediaT < 4000 && launchFin < mediaT) return; mediaT = Date.now();      // double appui : deux lancements à la suite s'annulent
+  const t0 = Date.now(), dj = appStore.GetAppOverviewByAppID(mediaIds()[m.id]); if (dj) launchShow(dj.m_gameid || dj.gameid);      // l'écran de lancement couvre avant que Steam ne change de page
+  const pre = await mediaPre(m, url), id = await mediaApp(m, pre ? '' : url), a = appStore.GetAppOverviewByAppID(id);
   if (!m.row) { const ids = mediaIds(), u = ids.used || []; if (!u.includes(m.id)) { ids.used = [...u, m.id]; localStorage.setItem(MEDIA_KEY, JSON.stringify(ids)); } }   // rejoint la rangée, comme sur la console
-  if (url || m.and !== undefined) await new Promise(r => setTimeout(r, 250));   // la page demandée passe par les options de lancement
+  await new Promise(r => setTimeout(r, Math.max(mediaNeuf ? 250 : 0, 120 - (Date.now() - t0))));      // options de lancement changées : Steam met un instant à les prendre
   SteamClient.Apps.RunGame(String(a.m_gameid || a.gameid), '', -1, 100);
 };
-// Titres populaires de chaque service en France (catalogue public JustWatch, sans compte ni clé) : relus une fois par jour.
-const TV_KEY = 'ps5nav-tv', TV_Q = 'query P($p:[String!]!){popularTitles(country:FR,first:14,filter:{packages:$p}){edges{node{objectType content(country:FR,language:"fr"){title backdrops(profile:S1440,format:JPG){backdropUrl}} offers(country:FR,platform:WEB){standardWebURL monetizationType package{shortName}}}}}}';
+// Titres de chaque service en France (catalogue public JustWatch, sans compte ni clé), relus toutes les 6 h. Le classement brut est plein de
+// classiques : on ne garde que ce qui est sorti depuis moins d'un an (film, série ou nouvelle saison), le plus populaire et le plus récent d'abord.
+const TV_KEY = 'ps5nav-tv2', TV_Q = 'query P($p:[String!]!,$y:Int!){a:popularTitles(country:FR,first:60,filter:{packages:$p}){edges{node{...T}}} b:popularTitles(country:FR,first:20,filter:{packages:$p,releaseYear:{min:$y}}){edges{node{...T}}}}' +
+  'fragment T on MovieOrShow{id objectType content(country:FR,language:"fr"){title originalReleaseDate backdrops(profile:S1440,format:JPG){backdropUrl}} ... on Show{seasons(sortDirection:DESC){content(country:FR,language:"fr"){seasonNumber originalReleaseDate}}} offers(country:FR,platform:WEB,filter:{packages:$p,monetizationTypes:[FLATRATE,FREE,ADS]}){standardWebURL}}';
+const tvPick = d => {
+  const day = x => Math.floor((Date.now() - Date.parse(x)) / 864e5), l = [], old = [], seen = new Set();
+  [...d.a.edges, ...d.b.edges].forEach((e, i) => {
+    const n = e.node, c = n.content, b = ((c.backdrops || [])[0] || {}).backdropUrl, o = (n.offers || []).find(x => /^https:/.test(x.standardWebURL || '')); if (seen.has(n.id) || !b || !o) return; seen.add(n.id);
+    let age = c.originalReleaseDate ? day(c.originalReleaseDate) : 9999, num = 1; if (age < 0) age = 9999;
+    for (const s of n.seasons || []) { const a = s.content && s.content.originalReleaseDate ? day(s.content.originalReleaseDate) : 9999; if (a >= 0 && a < age) { age = a; num = s.content.seasonNumber || 1; } }
+    const x = { t: c.title.trim().replace(/ ([:;!?»])/g, '\u00a0$1'), s: n.objectType === 'SHOW' ? 1 : 0, u: o.standardWebURL, b: 'https://images.justwatch.com' + b.replace('{format}', 'jpg'), n: age > 75 ? '' : num > 1 ? 'Saison ' + num : 'Nouveau' };
+    if (age <= 365) l.push([((i < d.a.edges.length ? i : i - d.a.edges.length + 25) + 4) * (1 + age / 90), x]); else old.push(x);
+  });
+  return [...l.sort((p, q) => p[0] - q[0]).map(p => p[1]), ...old].slice(0, 12);
+};
 const mediaTv = async (apps, done) => {
-  let c = null; try { c = JSON.parse(localStorage.getItem(TV_KEY)); } catch (e) {}
+  let c = null; try { c = JSON.parse(localStorage.getItem(TV_KEY)); localStorage.removeItem('ps5nav-tv'); } catch (e) {}
   if (c && c.l) done(c);
-  if (c && Date.now() - c.d < 864e5) return;
+  if (c && Date.now() - c.d < 216e5) return;
   const api = window.__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit.connect(2, 'PS5 Nav'), l = {};
   await Promise.all(apps.filter(m => m.pkg).map(async m => {
     try {
-      const r = await api.fetchNoCors('https://apis.justwatch.com/graphql', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: TV_Q, variables: { p: [m.pkg] } }) });
-      l[m.id] = (await r.json()).data.popularTitles.edges.map(e => {
-        const n = e.node, o = (n.offers || []).find(x => x.package.shortName === m.pkg && /^(FLATRATE|FREE|ADS)$/.test(x.monetizationType)) || {}, b = ((n.content.backdrops || [])[0] || {}).backdropUrl;
-        return b && /^https:/.test(o.standardWebURL || '') ? { t: n.content.title, s: n.objectType === 'SHOW' ? 1 : 0, u: o.standardWebURL, b: 'https://images.justwatch.com' + b.replace('{format}', 'jpg') } : null;
-      }).filter(Boolean).slice(0, 12);
+      const r = await api.fetchNoCors('https://apis.justwatch.com/graphql', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: TV_Q, variables: { p: [m.pkg], y: new Date().getFullYear() - 1 } }) });
+      l[m.id] = tvPick((await r.json()).data);
     } catch (e) { console.warn('[PS5 Nav] titres', m.name, e); if (c && c.l && c.l[m.id]) l[m.id] = c.l[m.id]; }
   }));
   if (!Object.keys(l).length) return;
   c = { d: Date.now(), l }; try { localStorage.setItem(TV_KEY, JSON.stringify(c)); } catch (e) {} done(c);
+};
+
+// ---- Spotify en fond : l'appli Spotify de Médias (service bc250-android, musique.py) continue sur l'accueil et dans les jeux. Menu Musique du centre de contrôle relevé
+// sur des captures de la console : lecteur (pochette, avance, boutons), listes dessous, □ pause, L1 / R1 titres. Sans le service : rien ne change.
+const SP_NOTE = 'ps5nav-spotify-titres', SP_LOGO = '<svg class="ps5sp-g" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 9.300c3.500-1 7.300-.700 10.300 1M7.500 12.400c2.900-.800 6-.500 8.500.900M8 15.200c2.300-.600 4.700-.400 6.700.700" fill="none" stroke="#14181f" stroke-width="1.500" stroke-linecap="round"/></svg>';
+let sp = null, spPr = null, spGen = 0, spKey = null, spSon = 0;
+const spOn = () => !!(sp && sp.actif && /^(playing|buffering)$/.test(sp.statut));
+const spQuiet = () => { if (spOn()) spSon = Date.now(); return Date.now() - spSon < 20000; };      // l'ambiance de l'accueil se tait, et ne revient pas entre deux titres
+const spAsk = async (p, o) => { spPr = spPr || await (await fetch(MEDIA_BASE + 'spotify.json', { cache: 'no-store' })).json(); return (await fetch('http://127.0.0.1:' + spPr.port + '/' + spPr.jeton + '/' + p, { cache: 'no-store', signal: AbortSignal.timeout(o || 8000) })).json(); };
+const spCmd = (c, k) => sp ? spAsk('cmd?' + new URLSearchParams({ c, ...k })).then(j => j.r).catch(e => { console.warn('[PS5 Nav] Spotify', c, e); return false; }) : Promise.resolve(false);
+const spPos = () => sp && sp.titre ? Math.max(0, Math.min(sp.titre.duree || 0, sp.pos + (sp.vit ? (Date.now() - sp.t) * sp.vit : 0))) : 0;
+const spMs = v => Math.floor(v / 60000) + ':' + String(Math.floor(v / 1000) % 60).padStart(2, '0');
+const spNote = () => { try { return localStorage.getItem(SP_NOTE) !== '0'; } catch (e) { return true; } };
+const spToast = t => { try { const im = t.ims || t.img, N = window.NotificationStore, vus = N.m_nUnviewedNotifications; setTimeout(() => { if (N.m_nUnviewedNotifications > vus) N.m_nUnviewedNotifications--; }, 60);      // un titre n'est pas une notification à lire : pas de point bleu
+  DeckyPluginLoader.toaster.toast({ title: t.nom, body: t.art || t.alb, logo: im && window.SP_REACT ? SP_REACT.createElement('img', { src: im, className: 'ps5-cov', style: { display: 'block', width: '46px', height: '46px', borderRadius: '5px', objectFit: 'cover' } }) : undefined, duration: 4500, playSound: false, showNewIndicator: false, expiration: 5500 }); } catch (e) { console.warn('[PS5 Nav] titre', e); } };
+const spNews = e => {
+  const neuf = !sp; sp = e; const k = e.titre && e.actif ? e.titre.uri || e.titre.nom : '';
+  if (e.titre && e.titre.img && e.titre.uri !== (spNews.i || '')) { spNews.i = e.titre.uri; new Image().src = e.titre.img; }
+  if (spOn() && k && k !== spKey) { if (!neuf && spNote() && !(cc && cc.open)) spToast(e.titre); spKey = k; } else if (neuf) spKey = k;
+  if (cc && cc.open) { ccDraw(); }
+};
+const spLoop = async () => {      // une demande en attente, le service répond dès que quelque chose change
+  const g = ++spGen; let v = 0, w = 4000;
+  while (g === spGen) {
+    try { const e = await spAsk('etat?v=' + v, 32000); if (g !== spGen) return; v = e.v; w = 4000; spNews(e); }
+    catch (e) { spPr = null; v = 0; if (sp && g === spGen) { sp = null; if (cc && cc.open) { if (cc.zone === 'panel') cc.zone = 'row'; ccDraw(); } } await new Promise(r => setTimeout(r, w)); w = Math.min(60000, w * 1.5); }
+  }
+};
+// menu Musique : cc.sv = page ('' lecteur ou listes, 'opt' options, 'vol' volume), cc.sr / cc.sc = ligne et colonne choisies
+const spPan = () => !!(sp && ccRow()[cc.row].k === 'music');
+const SP_B = { vol: '<path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path d="M15 9a4.200 4.200 0 0 1 0 6M17.500 6.500a8 8 0 0 1 0 11"/>', prev: '<path d="M18 6v12L9 12zM6.500 6v12" fill="currentColor"/>', next: '<path d="M6 6v12l9-6zM17.500 6v12" fill="currentColor"/>', play: '<path d="M8.500 5.500v13l10.500-6.500z" fill="currentColor"/>', pause: '<path d="M9 6.500v11M15 6.500v11" stroke-width="3.200" stroke-linecap="butt"/>', more: '<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3"/>' };
+const spIco = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">' + SP_B[k] + '</svg>';
+const spCycle = (n, l, v, go) => ({ n, s: (l.find(x => x[0] === v) || l[0])[1], go: () => go(l[(l.findIndex(x => x[0] === v) + 1) % l.length][0]) });
+const spRows = () => {      // lignes du menu : { t: titre de section, b: boutons du lecteur } ou une entrée
+  const out = [], T = sp.actif && sp.titre, maison = spCycle('Musique de l\'accueil', [['on', 'Ambiance et jeux'], ['amb', 'Ambiance seule'], ['off', 'Aucune']], musMode(), v => { localStorage.setItem(MUS_KEY, v); musSelAt = 0; ccPanel(); });
+  if (cc.sv === 'opt') return [
+    ...(sp.phase === 'pret' ? [spCycle('Lecture aléatoire', [[false, 'Non'], [true, 'Oui']], sp.melange, v => spCmd('melange', { v: v ? 1 : 0 })), spCycle('Répéter', [['off', 'Non'], ['context', 'La liste'], ['track', 'Le titre']], sp.rep, v => spCmd('rep', { v }))] : []),
+    spCycle('Notification à chaque titre', [[true, 'Oui'], [false, 'Non']], spNote(), v => { localStorage.setItem(SP_NOTE, v ? '1' : '0'); ccPanel(); }), maison];
+  if (sp.phase !== 'pret') return [maison];
+  const it = (x, s) => ({ n: x.nom, s, img: x.img, g: true, go: () => { spCmd('jouer', { uri: x.uri }); cc.sr = 0; cc.sc = 2; } }), genre = { playlist: 'Playlist', album: 'Album', artist: 'Artiste', show: 'Podcast' };
+  if (T) {
+    out.push({ b: [['vol', () => { cc.sv = 'vol'; ccPanel(); }], ['prev', () => spCmd('precedent')], [spOn() ? 'pause' : 'play', () => spCmd('bascule')], ['next', () => spCmd('suivant')], ['more', () => { cc.sv = 'opt'; cc.sr = 0; ccPanel(); }]] });
+    sp.suite.slice(0, 5).forEach((x, i) => out.push({ t: i ? '' : 'À suivre' + (sp.ctx && sp.ctx.nom ? ' · ' + sp.ctx.nom : ''), n: x.nom, s: x.art, img: x.ims || x.img, go: () => { spCmd('suivant', { n: i + 1 }); cc.sr = 0; cc.sc = 2; } }));
+  }
+  const vus = new Set(T && sp.ctx ? [sp.ctx.uri] : []), listes = !sp.autre;      // une autre appli de Médias est à l'écran : lancer une liste passerait devant elle
+  if (listes) sp.recents.filter(x => !vus.has(x.uri)).slice(0, 6).forEach((x, i) => { vus.add(x.uri); out.push({ t: i ? '' : 'Récemment écoutés', ...it(x, genre[x.type] || 'Spotify') }); });
+  if (listes) sp.reco.filter(x => !vus.has(x.uri)).slice(0, 8).forEach((x, i) => out.push({ t: i ? '' : 'À écouter en jouant', ...it(x, 'Playlist') }));
+  if (spApp) out.push({ t: 'Spotify', n: 'Ouvrir l\'appli Spotify', s: 'Toute ta bibliothèque', go: () => { ccClose(); spApp(); } });
+  if (!T) out.push({ n: 'Options', s: 'Notifications, musique de l\'accueil', go: () => { cc.sv = 'opt'; cc.sr = 0; ccPanel(); } });
+  return out;
+};
+const spPanel = () => {
+  const rows = cc.srows = spRows(), T = sp.titre, P = cc.el.querySelector('.ps5cc-panel'); cc.sr = Math.max(0, Math.min(rows.length - 1, cc.sr || 0));
+  let h = '';
+  if (cc.sv !== 'opt' && sp.phase === 'pret' && sp.actif && T) h += '<div class="ps5sp-cov"' + ccBg(T.img) + '></div><div class="ps5sp-tt">' + SP_LOGO + '<b>' + ccEsc(T.nom + (T.art ? ' - ' + T.art : '')) + '</b></div><div class="ps5sp-pg"><span></span><span>' + (T.duree ? spMs(T.duree) : '') + '</span><div class="ps5cc-bar"><i class="ps5sp-av"></i></div></div>';
+  else if (sp.phase !== 'pret') h += '<div class="ps5sp-in">' + SP_LOGO + '<b>' + (sp.phase === 'jeu' ? 'Musique coupée pendant GTA VI' : 'Spotify démarre…') + '</b></div>';
+  if (cc.sv === 'vol') h += '<div class="ps5sp-vol">' + spIco('vol') + '<div class="ps5cc-bar"><i style="width:' + sp.vol + '%"></i></div><b>' + sp.vol + '</b></div>';
+  h += rows.map((r, i) => cc.sv === 'vol' && r.b ? '' : (r.t ? '<h3>' + ccEsc(r.t) + '</h3>' : '') + (r.b ? '<div class="ps5sp-bt">' + r.b.map((b, j) => '<div class="ps5sp-b ' + b[0] + '" data-s="' + i + ',' + j + '">' + spIco(b[0]) + (j === 1 ? '<em>L1</em>' : j === 3 ? '<em>R1</em>' : j === 2 ? '<em class="q"></em>' : '') + '</div>').join('') + '</div>' :
+    '<div class="ps5sp-it' + (r.img ? '' : ' nu') + '" data-s="' + i + ',0">' + (r.img ? '<u' + ccBg(r.img) + '></u>' : '') + '<div><b>' + ccEsc(r.n) + '</b><span>' + (r.g ? SP_LOGO : '') + ccEsc(r.s || '') + '</span></div></div>')).join('');
+  ccHtml(P, '<h2>' + (cc.sv === 'opt' ? 'Options' : 'Musique') + '</h2><div class="ps5sp-v"><div class="ps5sp-l">' + h + '</div></div><div class="ps5sp-aide">' + (sp.actif && T ? '<span><i class="q"></i>' + (spOn() ? 'Pause' : 'Lecture') + '</span>' : '') + '<span><i class="o"></i>Options</span></div>');
+  { const L = P.querySelector('.ps5sp-l'); if (L.style.transform !== (cc.sy || '')) L.style.transform = cc.sy || ''; }
+  ccMark(); spTick();
+};
+const spMark = () => {      // sélection, et défilement pour la garder visible
+  const P = cc.el.querySelector('.ps5cc-panel'), L = P.querySelector('.ps5sp-l'); if (!L) return; const r = (cc.srows || [])[cc.sr]; if (r && r.b) cc.sc = Math.max(0, Math.min(r.b.length - 1, cc.sc)); const k = cc.sr + ',' + (r && r.b ? cc.sc : 0);
+  let f = null; P.querySelectorAll('[data-s]').forEach(x => { const on = x.dataset.s === k; x.classList.toggle('foc', on && cc.zone === 'panel'); if (on) f = x; });
+  const V = L.parentElement.clientHeight, H = L.scrollHeight; let y = 0; if (f && !(r && r.b)) { const a = f.offsetTop, b = a + f.offsetHeight; y = Math.max(0, Math.min(H - V, a - (V - f.offsetHeight) / 2)); if (b <= V && cc.sr < 2) y = 0; }
+  cc.sy = L.style.transform = y ? 'translateY(' + -Math.round(y) + 'px)' : ''; P.classList.toggle('bas', H - V - y > 4); P.classList.toggle('haut', y > 4);
+};
+const spTick = () => {
+  if (!cc || !cc.el || !sp || !sp.titre) return; const p = spPos(), w = (sp.titre.duree ? 100 * p / sp.titre.duree : 0).toFixed(2) + '%';
+  cc.el.querySelectorAll('.ps5sp-av').forEach(x => { x.style.width = w; }); const t = cc.el.querySelector('.ps5sp-pg span'); if (t && t.textContent !== spMs(p)) t.textContent = spMs(p);
+};
+const spVol = d => { const v = Math.max(0, Math.min(100, Math.round(sp.vol / 5 + d) * 5)); if (v === sp.vol) return false; sp.vol = v; clearTimeout(spVol.t); spVol.t = setTimeout(() => spCmd('vol', { v }), 60); ccPanel(); return true; };
+const spDo = () => { if (cc.sv === 'vol') { cc.sv = ''; ccPanel(); return; } const r = cc.srows[cc.sr]; if (!r) return; if (r.b) r.b[cc.sc][1](); else if (r.go) r.go(); };
+const spMove = b => {
+  const d = b === 12 ? 1 : b === 11 ? -1 : 0, was = [cc.zone, cc.sr, cc.sc].join(), r = cc.srows[cc.sr];
+  if (cc.sv === 'vol') { if (d) return spVol(d); cc.sv = ''; ccPanel(); }
+  if (d) { if (r && r.b) cc.sc += d; } else if (b === 9) cc.sr = Math.max(0, cc.sr - 1); else if (b === 10) { if (cc.sr < cc.srows.length - 1) cc.sr++; else if (cc.sv !== 'opt') cc.zone = 'row'; }
+  ccMark(); return was !== [cc.zone, cc.sr, cc.sc].join();
+};
+const spOuvre = () => { cc.sv = ''; cc.sr = 0; cc.sc = 2; cc.sy = ''; cc.qr = null; };
+const spCard = () => {
+  if (!sp || sp.phase === 'jeu') return null; const T = sp.actif && sp.titre;
+  return { k: 'mus', c: T ? 'sp' : '', img: T ? T.img : '', i: 'music', t: T ? (spOn() ? 'En lecture' : 'En pause') : 'Musique', n: T ? T.nom : 'Spotify', s: T ? T.art : sp.phase === 'pret' ? 'Choisir une playlist' : 'Écouter pendant le jeu', av: !!T, go: () => ccOpenPanel('music') };
 };
 
 // ---- centre de contrôle (bouton PS), comme sur la console : cartes puis rangée d'icônes en bas, par-dessus le jeu. Dessiné dans la
@@ -1679,11 +1839,14 @@ const ccPower = k => {
   setTimeout(() => SteamClient.System[k === 'off' ? 'ShutdownPC' : 'RestartPC'](), 700);
 };
 const ccDown = () => { try { const m = downloadsStore.m_DownloadOverview, o = m && m.get ? m.get('0') : null; return o && o.update_appid ? o : null; } catch (e) { return null; } };
+const ccLogos = {}, ccLogo = id => {      // logo détouré d'une appli de Médias (sinon son icône)
+  const k = Object.keys(mediaIds()).find(x => mediaIds()[x] === id); if (!k) return ''; if (ccLogos[k] == null) { ccLogos[k] = ''; const i = new Image(); i.onload = () => { ccLogos[k] = i.src; if (cc && cc.open) ccDraw(); }; i.src = MEDIA_BASE + k + '-logo.png?' + ART_V; } return ccLogos[k];
+};
 const ccCards = () => {
   const run = runningApp(), a = appStore.GetAppOverviewByAppID(run) || ccRecent()[0], out = [];
   if (a) {
     const media = Object.values(mediaIds()).includes(a.appid);
-    out.push({ k: 'game', c: 'big' + (media ? ' media' : ''), img: artOf(a.appid)[0], t: run ? (media ? 'En cours' : 'Partie en cours') : 'Reprendre', n: a.display_name, s: run ? 'Revenir ' + (media ? 'à l\'application' : 'au jeu') : 'Dernier jeu', go: () => ccRun(a) });
+    const lg = media && ccLogo(a.appid); out.push({ k: 'game', c: 'big' + (media ? lg ? ' media logo' : ' media' : ''), img: lg || artOf(a.appid)[0], t: run ? (media ? 'En cours' : 'Partie en cours') : 'Reprendre', n: a.display_name, s: run ? 'Revenir ' + (media ? 'à l\'application' : 'au jeu') : 'Dernier jeu', go: () => ccRun(a) });
     if (run) out.push({ k: 'quit', c: cc.sure ? 'sure' : '', i: 'close', t: 'Fermer', n: cc.sure ? 'Confirmer ?' : 'Quitter', s: cc.sure ? 'Appuie encore pour fermer' : a.display_name,
       go: () => { if (!cc.sure) { cc.sure = true; ccDraw(); return; } ccClose(); SteamClient.Apps.TerminateApp(String(a.m_gameid || a.gameid || a.appid), false); } });
     if (cc.tro && cc.troId === a.appid) out.push({ k: 'tro', i: 'cup', t: 'Trophées', n: cc.tro.n + ' / ' + cc.tro.total, s: Math.round(100 * cc.tro.n / cc.tro.total) + ' % obtenus', bar: 100 * cc.tro.n / cc.tro.total, go: () => ccGo(cc.tro.path) });
@@ -1691,7 +1854,7 @@ const ccCards = () => {
   const d = ccDown(); if (d) { let n = ''; try { n = appStore.GetAppOverviewByAppID(d.update_appid).display_name; } catch (e) {} const p = Math.round(d.overall_percent_complete || 0); out.push({ k: 'down', i: 'downloads', t: 'Téléchargement', n: p + ' %', s: n + (d.update_network_bytes_per_second > 0 ? ' · ' + (d.update_network_bytes_per_second / 1e6).toFixed(1).replace('.', ',') + ' Mo/s' : d.paused ? ' · en pause' : ''), bar: p, go: () => ccSteam('downloads') || ccGo('/library/downloads') }); }
   let f = []; try { f = [...friendStore.allFriends].filter(x => x.m_persona && x.m_persona.is_online); } catch (e) {}
   out.push({ k: 'pals', i: 'friends', t: 'Contacts', n: f.length ? f.length + ' en ligne' : 'Personne en ligne', s: f.slice(0, 3).map(x => x.display_name || x.m_persona.m_strPlayerName).join(', '), go: () => ccSteam('friends') });
-  if (musTitle) out.push({ k: 'mus', i: 'music', t: 'Musique', n: musTitle.split(' – ')[0], s: musTitle.split(' – ')[1] || '', go: () => ccOpenPanel('music') });
+  const mu = spCard(); if (mu) out.splice(run ? 2 : 1, 0, mu); else if (musTitle) out.push({ k: 'mus', i: 'music', t: 'Musique', n: musTitle.split(' – ')[0], s: musTitle.split(' – ')[1] || '', go: () => ccOpenPanel('music') });
   if (cc.api) out.push({ k: 'chip', i: 'chip', t: 'BC-250', n: cc.api.cpu_c + '° · ' + cc.api.gpu_c + '°', s: 'CPU · GPU · ' + cc.api.gpu_w + ' W', go: () => ccQuick(5) });
   return out;
 };
@@ -1700,7 +1863,7 @@ const ccMark = () => {
   if (!cc.el) return; const z = cc.zone, all = (q, i, on) => cc.el.querySelectorAll(q).forEach((x, j) => { x.classList.toggle('sel', j === i); x.classList.toggle('foc', on && j === i); });
   all('.ps5cc-card', cc.card, z === 'cards'); all('.ps5cc-ico', cc.row, z !== 'cards'); all('.ps5cc-it', cc.item, z === 'panel');
   const r = ccRow()[cc.row], ic = cc.el.querySelectorAll('.ps5cc-ico')[cc.row], lb = cc.el.querySelector('.ps5cc-lab');
-  lb.textContent = z === 'cards' || z === 'panel' ? '' : r.n; const x = ic ? ic.offsetLeft + ic.offsetWidth / 2 : 0; lb.style.left = x + 'px'; cc.el.querySelector('.ps5cc-panel').style.left = Math.max(210, Math.min(cc.el.clientWidth - 210, x)) + 'px';
+  lb.textContent = z === 'cards' || z === 'panel' ? '' : r.n; const x = ic ? ic.offsetLeft + ic.offsetWidth / 2 : 0; lb.style.left = x + 'px'; { const S = cc.zone === 'panel' && spPan(), w = S ? 262 : 210; cc.el.querySelector('.ps5cc-panel').style.left = Math.max(w, Math.min(cc.el.clientWidth - w, x)) + 'px'; if (S) spMark(); }
   cc.el.dataset.zone = z;
 };
 const ccDraw = () => {
@@ -1709,11 +1872,12 @@ const ccDraw = () => {
   cc.list = cards;
   ccHtml(cc.el.querySelector('.ps5cc-top'), '<b>' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '</b>');
   ccHtml(cc.el.querySelector('.ps5cc-cards'), cards.map((c, i) => '<div class="ps5cc-card ' + (c.c || '') + '" data-c="' + i + '">' + (c.img ? '<div class="ps5cc-img"' + ccBg(c.img) + '></div>' : c.i ? '<div class="ps5cc-ci">' + ccSvg(c.i) + '</div>' : '') +
-    '<div class="ps5cc-tx"><span>' + ccEsc(c.t) + '</span><b>' + ccEsc(c.n) + '</b><small>' + ccEsc(c.s) + '</small>' + (c.bar == null ? '' : '<div class="ps5cc-bar"><i style="width:' + c.bar.toFixed(1) + '%"></i></div>') + '</div></div>').join(''));
+    '<div class="ps5cc-tx"><span>' + ccEsc(c.t) + '</span><b>' + ccEsc(c.n) + '</b><small>' + ccEsc(c.s) + '</small>' + (c.av ? '<div class="ps5cc-bar"><i class="ps5sp-av"></i></div>' : c.bar == null ? '' : '<div class="ps5cc-bar"><i style="width:' + c.bar.toFixed(1) + '%"></i></div>') + '</div></div>').join(''));
   ccHtml(cc.el.querySelector('.ps5cc-row'), ccRow().map((r, i) => '<div class="ps5cc-ico" data-r="' + i + '">' + ccSvg(r.k) + (r.dot && r.dot() ? '<i></i>' : '') + '</div>').join(''));
-  if (cc.zone === 'panel') ccPanel(); ccMark();
+  if (cc.zone === 'panel') ccPanel(); ccMark(); spTick();
 };
 const ccPanel = () => {
+  const S = spPan(); cc.el.querySelector('.ps5cc-panel').classList.toggle('sp', S); cc.el.classList.toggle('musique', S); if (S) { cc.items = []; return spPanel(); }
   const r = ccRow()[cc.row]; cc.items = r.panel();
   ccHtml(cc.el.querySelector('.ps5cc-panel'), '<h2>' + ccEsc(r.head ? r.head() : r.n) + '</h2>' + cc.items.map((x, i) => x.vol ? '<div class="ps5cc-it vol" data-i="' + i + '">' + ccSvg('sound') + '<div class="ps5cc-bar"><i style="width:' + Math.round(cc.vol * 100) + '%"></i></div><b>' + Math.round(cc.vol * 100) + '</b></div>' :
     '<div class="ps5cc-it' + (x.on ? ' on' : '') + (x.w ? ' sure' : '') + '" data-i="' + i + '">' + (x.img ? '<u' + ccBg(x.img) + '></u>' : '') + '<b>' + ccEsc(x.n) + '</b><span>' + ccEsc(x.s || '') + '</span></div>').join(''));
@@ -1727,14 +1891,16 @@ const ccVol = async v => {
 const ccOpenPanel = async k => {
   const l = ccRow(), i = l.findIndex(x => x.k === k); if (i < 0) return;
   if (k === 'sound') try { await ccVol(); } catch (e) {}
-  cc.row = i; cc.zone = 'panel'; cc.item = Math.max(0, l[i].panel().findIndex(x => x.on)); ccPanel(); 
+  cc.row = i; cc.zone = 'panel'; if (k === 'music' && sp) { spOuvre(); ccPanel(); return; }
+  cc.item = Math.max(0, l[i].panel().findIndex(x => x.on)); ccPanel(); 
 };
 const ccDo = () => {
   if (cc.zone === 'cards') { const c = cc.list[cc.card]; if (c) c.go(); return; }
-  if (cc.zone === 'panel') { const x = cc.items[cc.item]; if (x && x.go) x.go(); return; }
+  if (cc.zone === 'panel') { if (spPan()) return spDo(); const x = cc.items[cc.item]; if (x && x.go) x.go(); return; }
   const r = ccRow()[cc.row]; if (r.panel) ccOpenPanel(r.k); else r.go();
 };
 const ccMove = b => {   // 9 haut, 10 bas, 11 gauche, 12 droite ; renvoie vrai si la sélection a bougé
+  if (cc.zone === 'panel' && spPan()) return spMove(b);
   const d = b === 12 ? 1 : b === 11 ? -1 : 0, step = (v, n) => Math.max(0, Math.min(n - 1, v + d)), was = [cc.zone, cc.card, cc.row, cc.item].join();
   if (cc.zone === 'panel') {
     if (d && cc.items[cc.item] && cc.items[cc.item].vol) { const v = Math.max(0, Math.min(1, Math.round(cc.vol * 20 + d) / 20)); if (v === cc.vol) return false; cc.vol = v; ccVol(v).catch(() => {}); ccPanel(); return true; }
@@ -1747,12 +1913,13 @@ const ccMove = b => {   // 9 haut, 10 bas, 11 gauche, 12 droite ; renvoie vrai s
 const ccEv = {
   vgp_ondirection: e => { const b = e.detail && e.detail.button; if (ccMove(b)) snd('nav'); return true; },
   vgp_onok: () => { snd('enter'); sndOkAt = performance.now(); ccDo(); return true; },
-  vgp_oncancel: () => { if (cc.zone !== 'panel') return false; cc.zone = 'row'; cc.pw = ''; ccMark(); snd('back'); return true; },
-  vgp_onsecondaryaction: () => true, vgp_onoptions: () => true, vgp_onmenu: () => true,
-  vgp_onbuttondown: e => { const b = e.detail && e.detail.button; if (b !== 5 && b !== 6) return false; if (cc.zone === 'panel') cc.zone = 'row'; if (ccMove(b === 6 ? 12 : 11)) snd('nav'); return true; },
+  vgp_oncancel: () => { if (cc.zone !== 'panel') return false; if (spPan() && cc.sv) { cc.sv = ''; cc.sr = 0; ccPanel(); snd('back'); return true; } cc.zone = 'row'; cc.pw = ''; ccMark(); snd('back'); return true; },
+  vgp_onsecondaryaction: () => { if (sp && sp.phase === 'pret' && sp.actif && sp.titre) { snd('enter'); spCmd('bascule'); } return true; },      // carré : pause / lecture, où qu'on soit dans le centre de contrôle
+  vgp_onoptions: () => { if (cc.zone === 'panel' && spPan() && cc.sv !== 'opt') { cc.sv = 'opt'; cc.sr = 0; ccPanel(); snd('enter'); } return true; }, vgp_onmenu: () => ccEv.vgp_onoptions(),
+  vgp_onbuttondown: e => { const b = e.detail && e.detail.button; if (b !== 5 && b !== 6) return false; if (cc.zone === 'panel' && spPan() && sp.actif && sp.titre) { snd('nav'); spCmd(b === 6 ? 'suivant' : 'precedent'); return true; } if (cc.zone === 'panel') cc.zone = 'row'; if (ccMove(b === 6 ? 12 : 11)) snd('nav'); return true; },
   click: e => {
-    if (cc.pass) return false; const x = e.target.closest && e.target.closest('[data-c],[data-r],[data-i]'); if (!x) return !!(e.target.closest && e.target.closest('.ps5cc-panel'));
-    if (x.dataset.c) { cc.zone = 'cards'; cc.card = +x.dataset.c; } else if (x.dataset.r) { cc.zone = 'row'; cc.row = +x.dataset.r; } else { cc.zone = 'panel'; cc.item = +x.dataset.i; }
+    if (cc.pass) return false; const x = e.target.closest && e.target.closest('[data-c],[data-r],[data-i],[data-s]'); if (!x) return !!(e.target.closest && e.target.closest('.ps5cc-panel'));
+    if (x.dataset.s) { const [a, b] = x.dataset.s.split(','); cc.zone = 'panel'; cc.sr = +a; cc.sc = +b; } else if (x.dataset.c) { cc.zone = 'cards'; cc.card = +x.dataset.c; } else if (x.dataset.r) { cc.zone = 'row'; cc.row = +x.dataset.r; } else { cc.zone = 'panel'; cc.item = +x.dataset.i; }
     ccMark(); snd('enter'); ccDo(); return true;
   },
 };
@@ -1782,12 +1949,12 @@ const ccState = () => {   // appelé à chaque changement dans la fenêtre du me
   }
   cc.doc.documentElement.setAttribute('data-ps5cc', '');
   const open = ccMenu().m_eOpenSideMenu === 1; if (open === cc.open) return;
-  cc.open = open; cc.el.classList.toggle('open', open); cc.el.classList.toggle('jeu', !!runningApp() && sndWin().m_history.location.pathname === '/apprunning'); ccRoot('data-ps5-ccopen', open);
+  cc.open = open; cc.el.classList.toggle('open', open); { const j = !!runningApp() && sndWin().m_history.location.pathname === '/apprunning'; cc.el.classList.toggle('jeu', j); ccRoot('data-ps5-ccjeu', open && j); } ccRoot('data-ps5-ccopen', open);
   if (open) { launchHide(true); cc.zone = 'cards'; cc.card = 0; cc.row = 0; cc.sure = false; cc.pw = ''; ccDraw(); ccData(); }
 };
 const ccRoot = (k, on) => { try { const h = sndWin().BrowserWindow.document.documentElement; if (on) h.setAttribute(k, ''); else h.removeAttribute(k); } catch (e) {} };
-const ccAttach = doc => { ccRoot('data-ps5-cc', true); cc = { doc, el: null, open: false, zone: 'cards', card: 0, row: 0, item: 0, vol: 0, list: [], items: [] }; for (const k in ccEv) doc.addEventListener(k, ccOn, true); cc.iv = setInterval(() => { try { if (cc.open) ccDraw(); } catch (e) {} }, 1000); ccState(); };
-const ccDetach = () => { if (!cc) return; const c = cc; cc = null; clearInterval(c.iv); ccRoot('data-ps5-cc', false); ccRoot('data-ps5-ccopen', false); try { for (const k in ccEv) c.doc.removeEventListener(k, ccOn, true); if (c.el) c.el.remove(); c.doc.documentElement.removeAttribute('data-ps5cc'); } catch (e) {} };
+const ccAttach = doc => { ccRoot('data-ps5-cc', true); cc = { doc, el: null, open: false, zone: 'cards', card: 0, row: 0, item: 0, vol: 0, list: [], items: [] }; for (const k in ccEv) doc.addEventListener(k, ccOn, true); cc.iv = setInterval(() => { try { if (cc.open) ccDraw(); } catch (e) {} }, 1000); cc.iw = setInterval(() => { if (cc && cc.open && spOn()) spTick(); }, 250); ccState(); };
+const ccDetach = () => { if (!cc) return; const c = cc; cc = null; clearInterval(c.iv); clearInterval(c.iw); ccRoot('data-ps5-cc', false); ccRoot('data-ps5-ccopen', false); ccRoot('data-ps5-ccjeu', false); try { for (const k in ccEv) c.doc.removeEventListener(k, ccOn, true); if (c.el) c.el.remove(); c.doc.documentElement.removeAttribute('data-ps5cc'); } catch (e) {} };
 
 // Menu du bouton PS (fenêtre « MainMenu » de Steam) : repères pour le thème (src/mainmenu.css) :
 // data-ps5-menu sur chaque entrée (icônes), data-ps5-name / data-ps5-online sur le panneau (en-tête).

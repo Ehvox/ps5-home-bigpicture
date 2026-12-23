@@ -1,0 +1,15 @@
+[Unit]
+Description=BC-250 : Android TV prêt et figé pour l'onglet Médias ; musique Spotify en fond ; arrêté pendant les jeux sans musique et toujours pendant GTA VI
+After=gamescope-session.service pipewire-pulse.service
+PartOf=gamescope-session.target pipewire-pulse.service
+
+[Service]
+Type=simple
+Environment=DISPLAY=:1 PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 %h/.local/share/bc250-androidtv/android.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=gamescope-session.target

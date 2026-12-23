@@ -8,3 +8,4 @@ html[data-ps5-cc] .{{#mV0XPo884B8-}} { position: absolute !important; left: 0 !i
 html[data-ps5-ccopen] .{{#_85W1mzCisHc-}}.{{#halRySDxfH4-}} { backdrop-filter: none !important; background: transparent !important; }
 .ps5-hub, .ps5-med .mi { transition: opacity .2s; }
 html[data-ps5-ccopen] :is(.ps5-hub, .ps5-med .mi) { opacity: 0 !important; }
+html[data-ps5-ccjeu] .{{#fWRX0yh9hj0-}}.{{#xgLEJxC2C-8-}} { opacity: 0 !important; }   /* en jeu : pas de barre de Steam derrière le centre de contrôle, il a sa propre heure */

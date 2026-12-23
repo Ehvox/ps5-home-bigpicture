@@ -6,13 +6,14 @@
 #   bash android/install-androidtv.sh id       -> numéro à enregistrer chez Google si le Play Store dit « appareil non certifié » (sudo, lecture seule)
 #   bash android/install-androidtv.sh status   -> état, sans rien changer
 # Android tourne dans un conteneur, à côté de SteamOS. Ajouts au système : 9 petits paquets, un service, une règle de pare-feu,
-# /etc/waydroid-extra et /var/lib/waydroid. L'image et les applis restent dans /home. Rien au démarrage ni au noyau.
+# /etc/waydroid-extra et /var/lib/waydroid. L'image et les applis restent dans /home. Rien au noyau.
+# Au démarrage du Mode Jeu, le service utilisateur bc250-android prépare Android puis le fige (~1,6 Go de mémoire, aucun processeur) : voir android.py.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); D=$HOME/.local/share/bc250-androidtv; IMG=$D/images
 B=https://github.com/WayDroid-ATV/waydroid-androidtv-builds/releases/download/20260403
 S=lineage-23.0-20260403-GAPPS-waydroid_tv_x86_64-system.zip;    SH=ddf5995f9104fe7164ad326def8bbed5cbf6340b55da5012e240b5855c44953b
 V=lineage-23.0-20260403-MAINLINE-waydroid_tv_x86_64-vendor.zip; VH=8b8b176c7d3b34719889f3c891d86b98af8dbbb2f737a970e89302fa3d0cf077
-NEW=$D/paquets-ajoutes
+NEW=$D/paquets-ajoutes; U=$HOME/.config/systemd/user; N=bc250-android.service
 die() { echo "ÉCHEC : $*"; exit 1; }
 [ "$(id -u)" -ne 0 ] || die "à lancer sans sudo devant (il le demande au bon moment)"
 get() {   # fichier, empreinte, image attendue
@@ -24,7 +25,7 @@ get() {   # fichier, empreinte, image attendue
 case "${1:-on}" in
   status)
     for p in waydroid cage; do pacman -Q $p 2>/dev/null || echo "$p : pas installé"; done
-    echo "service : $(systemctl is-active waydroid-container 2>/dev/null)"; ls -lh "$IMG" 2>/dev/null; df -h / /var /home | cut -c1-70
+    echo "services : $(systemctl is-active waydroid-container 2>/dev/null) (Waydroid), $(systemctl --user is-active $N 2>/dev/null) ($N)"; ls -lh "$IMG" 2>/dev/null; df -h / /var /home | cut -c1-70
     command -v waydroid >/dev/null && waydroid status ;;
   on|prepare)
     [ "$(df --output=avail -BG /home | tail -1 | tr -dc 0-9)" -ge 9 ] || die "il faut 9 Go libres dans /home"
@@ -44,8 +45,10 @@ case "${1:-on}" in
     sudo grep -q bt_remote_pairing "$P" || echo 'atv.setup.bt_remote_pairing=false' | sudo tee -a "$P" >/dev/null     # pas de télécommande Bluetooth à associer
     if systemctl is-active -q firewalld; then sudo firewall-cmd -q --permanent --zone=trusted --add-interface=waydroid0; sudo firewall-cmd -q --zone=trusted --add-interface=waydroid0; fi
     sudo systemctl enable --now waydroid-container || die "service waydroid-container"
-    cp "$HERE"/{lancer.sh,reglage.py,applis.py,retour.py} "$D/" && chmod +x "$D/lancer.sh" || die "copie des scripts"
+    cp "$HERE"/*.py "$HERE"/{lancer,site,veille}.sh "$D/" && chmod +x "$D"/{lancer,site,veille}.sh || die "copie des scripts"
+    rm -f "$D/retour.py"      # version 2.14
     dirname "$HERE" > "$D/depot"; mkdir -p "$(dirname "$HERE")/medias"; python3 "$D/applis.py"
+    mkdir -p "$U" && cp "$HERE/$N" "$U/$N" && systemctl --user daemon-reload && systemctl --user enable "$N" && systemctl --user restart "$N" || die "service $N"
     echo "== Android TV installé. Ouvrir Médias > Play Store pour se connecter et installer des applis (voir README). ==" ;;
   id)
     sudo -v || die "sudo"
@@ -58,6 +61,7 @@ for f in glob.glob('$HOME/.local/share/waydroid/data/data/com.google.android.gsf
   undo)
     echo "Ceci efface Android TV, ses applis et ses comptes."; read -rp "Continuer ? (oui/non) " r; [ "$r" = oui ] || exit 0
     sudo -v || die "sudo"
+    systemctl --user disable --now "$N" 2>/dev/null; rm -f "$U/$N"; systemctl --user daemon-reload
     command -v waydroid >/dev/null && waydroid session stop 2>/dev/null
     sudo systemctl disable --now waydroid-container 2>/dev/null
     if findmnt -rno TARGET | grep -E '/waydroid(/|$)'; then die "Android est encore monté (ci-dessus) : redémarrer la machine puis relancer undo"; fi
@@ -67,6 +71,8 @@ for f in glob.glob('$HOME/.local/share/waydroid/data/data/com.google.android.gsf
     [ "$RO" = enabled ] && sudo steamos-readonly enable
     sudo rm -f /etc/waydroid-extra/images; sudo rmdir /etc/waydroid-extra 2>/dev/null
     sudo rm -rf --one-file-system /var/lib/waydroid "$HOME/.local/share/waydroid" "$D"
-    echo "== Android TV retiré. Relancer ps5-theme-build.py après avoir supprimé medias/android.json. ==" ;;
+    mkdir -p "$D" && cp "$HERE"/{site.sh,fenetre.py,xfen.py} "$D/" && chmod +x "$D/site.sh"      # les sites de Médias s'en servent
+    rm -f "$(dirname "$HERE")"/medias/{android,prise,spotify}.json "$HOME/homebrew/themes/PS5 Home"/medias/{android,prise,spotify}.json
+    echo "== Android TV retiré. Relancer ps5-theme-build.py. ==" ;;
   *) echo "usage : bash android/install-androidtv.sh [prepare|id|undo|status]"; exit 1 ;;
 esac
