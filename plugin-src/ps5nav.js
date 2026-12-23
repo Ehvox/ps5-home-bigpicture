@@ -473,11 +473,41 @@ function ps5navInstall(win, log) {
     block(e);
     snd('enter');
     if (state === 3) { set(0); cardGo(); return; }           // trophées du jeu
-    const a = appOf(tile || homeTile(e.target)); const s = state; set(0);
+    const a = appOf(tile || homeTile(e.target)); const s = state; set(0); jeuGo(a, s);
+  };
+  const jeuGo = (a, s) => {
     if (!a.appid) return;
     log && log('ok', s, a.appid, a.installed);
     if (s === 2 || !a.installed) openPage(a);           // « … » ou jeu non installé : page du jeu
     else runGame(String(a.ov && a.ov.m_gameid || a.appid), '', -1, 100);  // « Jouer »
+  };
+  // ---- souris : les tuiles Accueil / Succès et les boutons Jouer / « … » sont dessinés en CSS (::before, ::after), un clic passe au travers.
+  // On retrouve leur place à l'écran : 'h1' Accueil, 'h2' Succès, 'j1' Jouer, 'j2' « … », '' ailleurs.
+  const dessin = e => {
+    const H = doc.documentElement; if (!H.hasAttribute('data-ps5-top') || medOn || pick || mp || mm || !e.target.closest || !homeCls || !e.target.closest('.' + homeCls)) return '';
+    const g = carouselCls && doc.querySelector('.' + carouselCls + ' > .ReactVirtualized__Grid__innerScrollContainer'); if (!g || homeTile(e.target)) return '';
+    const px = v => parseFloat(v) || 0, r = g.getBoundingClientRect(), gap = px(win.getComputedStyle(g).columnGap); let x = r.left;
+    for (const [q, n] of [['::before', 'h1'], ['::after', 'h2']]) {      // les deux premières cases de la rangée
+      const c = win.getComputedStyle(g, q), l = px(c.width); x += px(c.marginLeft);
+      if (e.clientX >= x && e.clientX < x + l && e.clientY >= r.top && e.clientY < r.top + px(c.height)) return n;
+      x += l + px(c.marginRight) + gap;
+    }
+    if (H.hasAttribute('data-ps5-app') && !H.hasAttribute('data-ps5-home')) for (const [q, n] of [['::before', 'j1'], ['::after', 'j2']]) {      // fixes à l'écran
+      const c = win.getComputedStyle(g.parentElement, q), l = px(c.left), b = win.innerHeight - px(c.bottom);
+      if (c.display !== 'none' && +c.opacity > .5 && e.clientX >= l && e.clientX < l + px(c.width) && e.clientY >= b - px(c.height) && e.clientY < b) return n;
+    }
+    return '';
+  };
+  const vide = el => {      // fond de l'accueil, sans rien de cliquable : un clic y faisait perdre à Steam la tuile sélectionnée
+    if (!doc.documentElement.hasAttribute('data-ps5-top') || !el.closest || !homeCls || !el.closest('.' + homeCls) || homeTile(el)) return false;
+    const f = el.closest('.Focusable'), c = carouselCls && doc.querySelector('.' + carouselCls); return !!c && !!f && f.contains(c);
+  };
+  const onDessin = e => {
+    if (e.button) return; const carte = e.type !== 'click' && e.target.closest && e.target.closest('.ps5-hub [data-go], .ps5-tabs [data-t], .ps5-med [data-m], .ps5-med [data-z], .ps5-tropcard'), z = carte ? '' : dessin(e); if (!z && !carte) { if (vide(e.target)) block(e); return; }
+    block(e); if (e.type !== 'click') return;      // l'appui est arrêté aussi : Steam y perdrait la sélection de la rangée
+    if (z[0] === 'j') { const g = doc.querySelector('.' + carouselCls + ' > [data-ps5-idx]'), t = g && g.children[+g.getAttribute('data-ps5-idx') - 1]; set(0); if (t) { snd('enter'); jeuGo(appOf(t), +z[1]); } return; }
+    const v = +z[1]; if (v === 2 && doc.documentElement.getAttribute('data-ps5-home') === '2' && !hubIn) { snd('enter'); DFL.Navigation.Navigate(TROPHY_PATH); return; }      // déjà sélectionnée : comme ✕
+    if (hubIn) setIn(false); snd('nav'); goHome(v);
   };
   const onCancel = e => {
     const home = /^\/library\/home/.test(curPath()) && doc.documentElement.hasAttribute('data-ps5-top');
@@ -495,13 +525,13 @@ function ps5navInstall(win, log) {
     if (on && homeSel === 1 && !top && !medOn) return;
     snd('back'); goHome();
   };
-  let homeAt = 0;
-  const goHome = () => {
+  let homeAt = 0, homeVa = 1;      // homeVa : tuile visée, 1 Accueil, 2 Succès
+  const goHome = (v = 1) => {
     if (medOn) setMed(false); setTop(0); if (state) set(0);
     const t = carouselCls && doc.querySelector('.' + carouselCls + ' > .ReactVirtualized__Grid__innerScrollContainer > div');
     if (!t || t.getAttribute('data-id') === 'GoToLibrary') return;
-    if (homeTile(doc.querySelector('.gpfocus')) === t) { setHome(1); return; }
-    homeAt = Date.now();                       // Steam déplace la sélection un peu après : tags() pose alors Accueil dans la même image
+    if (homeTile(doc.querySelector('.gpfocus')) === t) { setHome(v); return; }
+    homeVa = v; homeAt = Date.now();                       // Steam déplace la sélection un peu après : tags() pose alors Accueil dans la même image
     for (const el of [...t.querySelectorAll('.Focusable'), t]) { const n = navNode(el); if (n) { try { n.BTakeFocus(); } catch (err) {} break; } }
     tags();
   };
@@ -817,7 +847,7 @@ function ps5navInstall(win, log) {
         if (!idx && (t.classList.contains('gpfocuswithin') || t.matches(':focus-within'))) {
           idx = String(i + 1); app = id.split(' ')[0]; lib = t.getAttribute('data-id') === 'GoToLibrary' ? '1' : '';
           uninst = uninstCls && t.getElementsByClassName(uninstCls).length ? '1' : '';
-          if (homeAt) { if (Date.now() - homeAt > 700) homeAt = 0; else if (i === 0 && !lib) homeSel = 1; }   // ○ : retour sur Accueil
+          if (homeAt) { if (Date.now() - homeAt > 700) homeAt = 0; else if (i === 0 && !lib) homeSel = homeVa; }   // ○ : retour sur Accueil
           if (homeSel) { if (i === 0 && !lib) { home = String(homeSel); idx = app = uninst = ''; } else homeSel = 0; }
         }
       }
@@ -1320,7 +1350,7 @@ function ps5navInstall(win, log) {
   const onGear = e => { if (e.target.closest && e.target.closest('.FlexGrowUniversalSearch .' + gearCls)) { block(e); DFL.Navigation.Navigate('/settings'); } };
   const L = [['vgp_onok', () => { sndOkAt = performance.now(); }], ['vgp_onok', onGear], ['click', onGear],
              ['vgp_onbuttondown', touch], ['vgp_onbuttondown', onBumper], ['vgp_onbuttonup', onBumper], ['keydown', touch], ['pointermove', touch], ['wheel', touch],
-             ['click', onHubClick], ['click', onTabClick], ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_onsecondaryaction', onHomeBlock], ['vgp_onoptions', onHomeBlock], ['vgp_onmenu', onHomeBlock], ['pointerdown', onPointer], ['vgp_oncancel', onCancel], ['focusin', onFocus],
+             ['pointerdown', onDessin], ['mousedown', onDessin], ['mouseup', onDessin], ['click', onDessin], ['click', onHubClick], ['click', onTabClick], ['vgp_ondirection', onDir], ['vgp_onok', onOk], ['vgp_onsecondaryaction', onHomeBlock], ['vgp_onoptions', onHomeBlock], ['vgp_onmenu', onHomeBlock], ['pointerdown', onPointer], ['vgp_oncancel', onCancel], ['focusin', onFocus],
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
