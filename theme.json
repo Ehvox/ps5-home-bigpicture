@@ -1,6 +1,6 @@
 {
   "name": "PS5 Home",
-  "version": "v2.19",
+  "version": "v2.20",
   "author": "Ehvox",
   "target": "Home",
   "description": "Accueil, page d'un jeu, menus, amis, notifications et succès façon PS5 (construit par ps5-theme-build.py).",
@@ -112,6 +112,68 @@
         },
         "Désactivées": {}
       }
+    },
+    "Couleur des particules": {
+      "default": "Dorées",
+      "type": "dropdown",
+      "values": {
+        "Dorées": {},
+        "Blanches": {
+          "--ps5-particules": [
+            "#ffffff",
+            "SP"
+          ]
+        },
+        "Bleues": {
+          "--ps5-particules": [
+            "#2f7bff",
+            "SP"
+          ]
+        },
+        "Turquoise": {
+          "--ps5-particules": [
+            "#19d3c5",
+            "SP"
+          ]
+        },
+        "Vertes": {
+          "--ps5-particules": [
+            "#35c759",
+            "SP"
+          ]
+        },
+        "Rouges": {
+          "--ps5-particules": [
+            "#ff3b3b",
+            "SP"
+          ]
+        },
+        "Roses": {
+          "--ps5-particules": [
+            "#ff5fb0",
+            "SP"
+          ]
+        },
+        "Violettes": {
+          "--ps5-particules": [
+            "#9a5cff",
+            "SP"
+          ]
+        },
+        "Personnalisée": {}
+      },
+      "components": [
+        {
+          "name": "Ta couleur",
+          "type": "color-picker",
+          "on": "Personnalisée",
+          "default": "#2F7BFF",
+          "css_variable": "ps5-particules",
+          "tabs": [
+            "SP"
+          ]
+        }
+      ]
     },
     "Aides des touches": {
       "default": "Masquées",

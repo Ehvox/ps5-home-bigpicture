@@ -71,6 +71,11 @@ html[data-ps5-medz] .ps5-fx :is(.fr, .fg) { opacity: 0 !important; }
 .ps5-med em.foc { background: #fff; color: #0c0e14; box-shadow: 0 0 22px rgba(255,255,255,.35); }
 .ps5-med .app h3 { top: 568px; }
 .ps5-med .app .crd { top: 606px; }
+/* « … » à droite de « Ouvrir » : menu volant (désinstaller) */
+.ps5-med .mi > em.plus { left: calc(var(--ps5-hero-left) + 276px); min-width: 0; width: 53px; height: 53px; padding: 0; border-radius: 50%; }
+.ps5-med em.plus i { position: absolute; inset: 0; background: radial-gradient(circle 2.600px, currentColor 92%, transparent) center / 9px 9px no-repeat, radial-gradient(circle 2.600px, currentColor 92%, transparent) calc(50% - 9px) center / 9px 9px no-repeat, radial-gradient(circle 2.600px, currentColor 92%, transparent) calc(50% + 9px) center / 9px 9px no-repeat; }
+.ps5-mm { width: 340px !important; }
+.ps5-mm .mr { padding-right: 14px !important; cursor: pointer; }
 /* toutes les applications */
 .ps5-med .mgrid { position: absolute; left: var(--ps5-hero-left); top: 272px; display: grid; grid-template-columns: repeat(6, 188px); gap: 22px 22px; }
 .ps5-med .ga i { display: block; width: 112px; height: 112px; border-radius: 22px; background: #1b1d24 center / cover no-repeat; }

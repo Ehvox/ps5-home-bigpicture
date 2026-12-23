@@ -309,4 +309,21 @@ html.ps5pg .{{#KdVXoRuMVqo-}}.gpfocus * { color: #fff !important; }
 .ps5-mp .mr.cur::after { content: "✓"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 17px; }
 .ps5-mp footer { margin: 12px 14px 0; font-size: 14px; opacity: .85; }
 .ps5-mp footer i { display: inline-block; width: 20px; height: 20px; margin: 0 5px 0 0; border-radius: 50%; background: rgba(255,255,255,.92); color: #111; font: 700 12px/20px "Noto Sans", sans-serif; text-align: center; }
-.ps5-mp footer i + i, .ps5-mp footer i:nth-of-type(2) { margin-left: 22px; }
+.ps5-mp footer span { margin-right: 22px; cursor: pointer; }
+.ps5-mp .mr[data-i] { cursor: pointer; }
+/* « Recadrer » : barres de l'extrait, poignées début et fin, trait de lecture */
+.ps5-mp .ct { margin: -4px 14px 14px; font-size: 16.500px; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps5-mp .wf { position: relative; display: flex; align-items: center; gap: 1px; height: 84px; margin: 0 14px; cursor: ew-resize; touch-action: none; }
+.ps5-mp .wf > i { flex: 1 1 0; min-width: 0; border-radius: 1px; background: rgba(255,255,255,.24); pointer-events: none; }
+.ps5-mp .wf > i.in { background: rgba(255,255,255,.86); }
+.ps5-mp .wf > s { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.500px; border-radius: 2px; background: #fff; pointer-events: none; }
+.ps5-mp .wf > s::after { content: ""; position: absolute; left: 50%; top: -5px; width: 11px; height: 11px; transform: translateX(-50%); border-radius: 50%; background: inherit; }
+.ps5-mp .wf > s.foc { background: #3f9bff; box-shadow: 0 0 12px rgba(63,155,255,.8); }
+.ps5-mp .wf > .ph { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffb84d; opacity: 0; pointer-events: none; transition: left .08s linear; }
+.ps5-mp .cs { margin: 12px 14px 8px; font-size: 13.500px; line-height: 18px; opacity: .65; text-align: center; }
+.ps5-mp .mr.cr { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
+.ps5-mp .mr.cr em { display: flex; align-items: center; gap: 12px; font-style: normal; }
+.ps5-mp .mr.cr em span { min-width: 58px; font-size: 16px; line-height: 22px; text-align: center; opacity: 1; font-variant-numeric: tabular-nums; }
+.ps5-mp .mr.cr q { width: 9px; height: 9px; quotes: none; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(45deg); opacity: 0; cursor: pointer; }
+.ps5-mp .mr.cr q[data-d="1"] { transform: rotate(225deg); }
+.ps5-mp .mr.cr.foc q { opacity: .85; }

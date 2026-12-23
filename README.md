@@ -15,6 +15,7 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   Option CSS Loader « Particules » : Fluides (60 im/s, défaut) / Éco (6 im/s) / Désactivées. Communes à l'accueil, aux jeux et aux autres pages. Masquées pendant une partie
   et après 5 min sans manette (avec le plugin). Coût mesuré : ~170 % d'un cœur pour l'interface Steam en Fluides
   (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-ambient.py [graine]` (densité, tailles, vitesses en tête du script).
+  Option « Couleur des particules » : dorées (défaut), sept autres couleurs, ou la vôtre avec « Personnalisée » (plugin).
   Dans Médias, sur une appli sans affiche, elles prennent la couleur de l'appli, ou celle de son icône si le thème ne la connaît pas (plugin).
 - **Tuile « Accueil »** : sélectionnée au démarrage, aucun jeu mis en avant ; fond sombre à particules dorées quand
   aucun jeu n'est sélectionné (`src/ambient.css`, généré par `ps5-ambient.py`).
@@ -66,7 +67,8 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   (`~/.local/share/Steam/userdata/<id>/config/grid/`), puis les captures du Magasin pour les jeux Steam. Rien n'est stocké dans ce dépôt.
 - **Musique** (plugin) : musique d'ambiance sur l'accueil ; sur un jeu, extrait de 30 s de sa bande originale, trouvé par la recherche
   publique d'Apple, environ une demi-seconde après l'arrivée sur la tuile (rien ne se lance en défilement rapide ; sans résultat sûr, l'ambiance
-  continue). Bouton « Musique » dans la page du jeu : ambiance ou un autre morceau, avec écoute. Coupée au lancement d'un jeu. Réglage dans
+  continue). Bouton « Musique » dans la page du jeu : ambiance ou un autre morceau, avec écoute ; □ « Recadrer » choisit le début et la fin (4 s au moins)
+  dans l'extrait, et un second extrait du même morceau quand Deezer en propose un différent. Extraits de 30 s : pas le morceau entier. Coupée au lancement d'un jeu. Réglage dans
   le centre de contrôle : ambiance et jeux / ambiance seule / coupée.
 - **Spotify en fond, comme sur PS5** (plugin + `android/musique.py`, demande les applis Android TV) : l'appli Spotify de Médias continue sur l'accueil et
   dans les jeux. Menu Musique du centre de contrôle : pochette, avance, précédent / pause / suivant, volume, aléatoire, répéter, listes récentes ;
@@ -151,6 +153,8 @@ bash android/install-androidtv.sh          # ~1,2 Go à télécharger, 9 Go libr
 ```
 Ensuite, Médias > Play Store : se connecter et installer les applis. Leur tuile passe toute seule du site à l'appli ; une appli que le thème ne
 connaît pas reçoit une tuile avec son icône.
+- **« … »** à côté de « Ouvrir » (ou bouton Options) : désinstaller l'appli, avec confirmation ; elle reste dans « Toutes les applications » en version
+  site. Jamais les applis système ni celle qui est ouverte. Pour un service ouvert par son site : le retirer de la rangée. (Essayé avec une fausse appli.)
 - **Ouverture en ~1 s** : le service utilisateur `bc250-android` (`android/android.py`) démarre Android une fois, le cache et le fige dès qu'aucune appli n'est
   ouverte (~1,6 Go de mémoire, aucun processeur). Il s'arrête et rend sa mémoire dès qu'un jeu démarre, puis revient ~20 s après la fin. Mesuré sur
   BC-250, de l'appui à l'affichage : 0,6 à 1,9 s selon l'appli, 2,5 s pour YouTube ; ~15 s si Android était arrêté.
@@ -190,6 +194,7 @@ identifiant ni mot de passe ; il lit seulement ce que l'appli annonce à Android
 
 ## Ce qui sort de la machine
 - Apple (`itunes.apple.com`) : le nom du jeu sélectionné et de ses voisins, pour trouver leur musique. Musique sur « Ambiance seule » ou coupée pour l'éviter.
+- Deezer (`api.deezer.com`), sans compte : le titre et l'artiste du morceau, seulement quand on ouvre « Recadrer » ou qu'un second extrait a été choisi.
 - JustWatch (`apis.justwatch.com`) : le code des services, toutes les 6 h, pour les titres populaires en France et leurs images. Rien de personnel.
 - Spotify (`open.spotify.com`, `i.scdn.co`), avec les applis Android TV : l'adresse des listes écoutées et des playlists proposées, pour leur nom et leur
   image, sans compte ni identifiant. L'appli Spotify, elle, communique avec Spotify comme partout ailleurs.

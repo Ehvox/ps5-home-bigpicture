@@ -193,12 +193,16 @@ function ps5navInstall(win, log) {
   const onHome = el => { const t = homeSel && homeTile(el); return !!t && firstTile(t); };
   const setHome = v => { homeSel = v; try { tags(); ambTick(); } catch (e) {} };
   const navSound = () => snd('nav');
-  const onHomeBlock = e => { if (pick || mp || onHome(e.target) || ((top || medOn) && homeTile(e.target))) block(e); };   // A, X, Y, Options : sans effet sur la tuile Accueil
+  const onHomeBlock = e => {
+    if (mp && e.type === 'vgp_onsecondaryaction') { block(e); cutOpen(); return; }
+    if (e.type === 'vgp_onmenu' && medOn && !top && !mm && !mp && homeTile(e.target)) { block(e); mmOpen(); return; }      // bouton Options sur une appli de Médias : même menu que « … »
+    if (pick || mp || mm || onHome(e.target) || ((top || medOn) && homeTile(e.target))) block(e); };   // A, X, Y, Options : sans effet sur la tuile Accueil
   const onPointer = e => { const t = homeTile(e.target); if (t && (top || medOn)) { setTop(0); setMed(false); } if (t && homeSel) setHome(0); };
   const onDir = e => {
     const b = e.detail && e.detail.button;
     if (pick) { block(e); if (b === LEFT || b === RIGHT) pickMove(b === RIGHT ? 1 : -1); return; }
-    if (mp) { block(e); if (b === UP || b === DOWN) mpMove(b === DOWN ? 1 : -1); return; }
+    if (mp) { block(e); if (mp.cut) cutDir(b); else if (b === UP || b === DOWN) mpMove(b === DOWN ? 1 : -1); return; }
+    if (mm) { block(e); if (b === UP || b === DOWN) mmMove(b === DOWN ? 1 : -1); return; }
     if (pgDir(b, e)) return;
     homeAt = 0;
     if (tabPass) return;                       // déplacement demandé par les onglets : laissé à Steam
@@ -238,7 +242,12 @@ function ps5navInstall(win, log) {
   const MED_ALL = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM4 16h4v4H4zM15 12.500l6 4-6 4z"/></svg>';
   const MED_TV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"><path d="M6.500 14.500H3V5h13.500v3"/><path d="M8.500 9.500H21V18H8.500zM11 9.500V18M18.500 9.500V18M8.500 12H11M8.500 15H11M18.500 12H21M18.500 15H21"/></svg>';
   let top = 0, medOn = false, medSel = 0, medZ = 0, medX = {}, medList = [], medApps = [], medTv = {}, medKey = '', tabs = null, medEl = null, tabPass = false, medDrawn = '';
-  const medRow = () => { const used = mediaIds().used || []; medList = medApps.length ? [{ k: 'tv', name: 'TV et vidéo' }, ...medApps.filter(m => m.row || m.and || used.includes(m.id)), { k: 'all', name: 'Toutes les applications' }] : []; };
+  const medOff = () => mediaIds().off || [];      // applis désinstallées ou retirées par le menu « … » : plus dans la rangée, toujours dans « Toutes les applications »
+  const medRow = () => {
+    const used = mediaIds().used || [], off = medOff(), avant = medList[medSel], n = medSel;
+    medList = medApps.length ? [{ k: 'tv', name: 'TV et vidéo' }, ...medApps.filter(m => (m.row || m.and || used.includes(m.id)) && !off.includes(m.id)), { k: 'all', name: 'Toutes les applications' }] : [];
+    if (avant) { const i = medList.findIndex(m => (m.id || m.k) === (avant.id || avant.k)); medSel = i >= 0 ? i : Math.max(0, Math.min(n - 1, medList.length - 1)); if (i < 0) { medZ = 0; medX = {}; } }      // la sélection reste sur la même appli
+  };
   const medOf = id => medApps.find(m => m.id === id);
   const medPop = id => (medTv.l || {})[id] || [];
   const medMix = n => { const l = medList.filter(m => m.id).map(m => medPop(m.id).map(x => ({ ...x, m }))), o = [], seen = new Set(); for (let i = 0; i < 12 && o.length < n; i++) for (const a of l) if (a[i] && !seen.has(a[i].t) && o.length < n) { seen.add(a[i].t); o.push(a[i]); } return o; };
@@ -250,9 +259,11 @@ function ps5navInstall(win, log) {
     })()); return medCol.get(m.icon);
   };
   const medAnd = () => fetch(MEDIA_BASE + 'android.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {   // applis Android TV installées : leur tuile ouvre l'appli au lieu du site
-    if (!j || (medAndVu === JSON.stringify(j) && medApps.some(m => m.id === 'playstore'))) return; medAndVu = JSON.stringify(j); const st = { id: 'playstore', name: 'Play Store', color: '#34a853', sub: 'Installer des applis Android TV', icon: 'playstore.png', logo: 'playstore-logo.png', pad: 'web' };
+    if (!j || (medAndVu === JSON.stringify(j) && medApps.some(m => m.id === 'playstore'))) return; medAndVu = JSON.stringify(j); spAbs = !j.spotify; if (spAbs) sp = null; const st = { id: 'playstore', name: 'Play Store', color: '#34a853', sub: 'Installer des applis Android TV', icon: 'playstore.png', logo: 'playstore-logo.png', pad: 'web' };
     const plus = (j._autres || []).map(x => ({ ...x, url: '', color: '#5a6b8c', sub: 'Application Android TV', pad: 'tv', plus: 1 }));      // appli sans fiche ici : son nom et son icône Android
-    medApps = [...medApps.filter(m => m.id !== st.id && !m.plus).map(m => ({ ...m, and: j[m.id] || '' })), ...plus, { ...st, and: j[st.id] || '' }]; for (const m of medApps) ledMedia[m.id] = m.color.replace('#', ''); medRow(); medKey = ''; tags();
+    medApps = [...medApps.filter(m => m.id !== st.id && !m.plus).map(m => ({ ...m, and: j[m.id] || '' })), ...plus, { ...st, and: j[st.id] || '' }]; for (const m of medApps) ledMedia[m.id] = m.color.replace('#', '');
+    if (medOff().some(i => (medOf(i) || {}).and)) { const ids = mediaIds(); ids.off = ids.off.filter(i => !(medOf(i) || {}).and); localStorage.setItem(MEDIA_KEY, JSON.stringify(ids)); }      // réinstallée : sa tuile revient
+    medRow(); medKey = ''; tags();
     for (const m of medApps) if (m.plus) medTeinte(m).then(c => { if (c && c !== m.color) { m.color = c; ledMedia[m.id] = c.slice(1); tags(); } });
   });
   // titres : relus en arrière-plan ; page déjà affichée = gardés pour la prochaine ouverture, rien ne bouge sous les yeux
@@ -297,12 +308,46 @@ function ps5navInstall(win, log) {
     const m = medList[medSel]; if (!m) return; const z = medZones()[medZ - 1];
     if (!z && m.k) { snd('enter'); medZ = 1; tabDraw(); return; }
     let a = m, u = '';
-    if (z) { const x = medEl.querySelectorAll('.pan.on [data-z="' + z + '"]')[medX[z] || 0]; if (!x) return; a = medOf(x.dataset.a) || m; u = x.dataset.u || ''; }
+    if (z) { const x = medEl.querySelectorAll('.pan.on [data-z="' + z + '"]')[medX[z] || 0]; if (!x) return; if (x.dataset.menu) { mmOpen(); return; } a = medOf(x.dataset.a) || m; u = x.dataset.u || ''; }
     snd('enter');
     mediaLaunch(a, u).catch(e => { console.warn('[PS5 Nav] média', e); try { DeckyPluginLoader.toaster.toast({ title: a.name, body: 'Ouverture impossible : ' + (e.message || e) }); } catch (x) {} });
   };
+  // menu volant « … » : désinstaller l'appli (le service bc250-android le demande à Android), ou retirer de la rangée un service ouvert par son site
+  let mm = null;
+  const mmItems = m => !m || !m.id || m.id === 'playstore' ? [] : m.and ? [{ k: 'sur', n: 'Désinstaller' }] : [{ k: 'ote', n: 'Retirer de la rangée', s: 'Reste dans « Toutes les applications »' }];
+  const mmDraw = () => {
+    const p = mm; if (!p) return; const n = hesc(p.m.name), sur = p.pas === 'sur';
+    p.l = p.pas === 'cours' ? [] : sur ? [{ k: 'non', n: 'Annuler' }, { k: 'oui', n: 'Désinstaller' }] : mmItems(p.m); p.i = Math.min(p.i, Math.max(0, p.l.length - 1));
+    p.el.innerHTML = '<h2>' + (sur ? 'Désinstaller ' + n + ' ?' : n) + '</h2>' + (sur ? '<p>L\'appli, ses réglages et ta connexion seront effacés de la console.' + (p.m.id === 'spotify' ? ' La musique Spotify en fond s\'arrêtera aussi.' : '') + '</p>' : p.pas === 'cours' ? '<p>Désinstallation…</p>' : '') +
+      p.l.map((x, i) => '<div class="mr' + (i === p.i ? ' foc' : '') + '" data-i="' + i + '"><b>' + x.n + '</b>' + (x.s ? '<span>' + x.s + '</span>' : '') + '</div>').join('');
+  };
+  const mmOpen = () => {
+    const m = medList[medSel]; if (mm || !mmItems(m).length) return; const b = medEl.querySelector('.pan.on em.plus'); if (!b) return;
+    medZ = 1; medX.open = 1; tabDraw(); snd('options'); const r = b.getBoundingClientRect(), p = mm = { m, i: 0, pas: '', l: [] };
+    p.el = doc.createElement('div'); p.el.className = 'ps5-mp ps5-mm'; p.el.style.left = r.left + 'px'; p.el.style.top = r.bottom + 12 + 'px'; doc.querySelector('.BasicUI').appendChild(p.el); mmDraw();
+  };
+  const mmClose = son => { const p = mm; if (!p) return; mm = null; if (son) snd('back'); p.el.classList.add('out'); win.setTimeout(() => p.el.remove(), 200); };
+  const mmMove = d => { const p = mm, n = p.i + d; if (n < 0 || n >= p.l.length) return; p.i = n; navSound(); mmDraw(); };
+  const mmOk = () => {
+    const p = mm, x = p.l[p.i]; if (!x) return; if (x.k === 'non') { mmClose(true); return; } snd('enter');
+    if (x.k === 'sur') { p.pas = 'sur'; p.i = 0; mmDraw(); return; }
+    if (x.k === 'ote') { mmClose(); medOte(p.m); return; }
+    p.pas = 'cours'; mmDraw(); medDes(p.m).then(ok => { if (mm === p) mmClose(); try { DeckyPluginLoader.toaster.toast({ title: p.m.name, body: ok ? 'Appli désinstallée' : 'Désinstallation impossible, Android n\'a pas répondu' }); } catch (e) {} });
+  };
+  const medOte = m => { const ids = mediaIds(); ids.off = [...new Set([...(ids.off || []), m.id])]; ids.used = (ids.used || []).filter(i => i !== m.id); localStorage.setItem(MEDIA_KEY, JSON.stringify(ids)); medRow(); medKey = ''; tags(); };
+  const medDes = async m => {      // demande, puis on attend que l'appli ait vraiment disparu de la liste d'Android
+    try { medPrise = await (await fetch(MEDIA_BASE + 'prise.json', { cache: 'no-store' })).json(); await fetch('http://127.0.0.1:' + medPrise.port + '/' + medPrise.jeton + '?' + new URLSearchParams({ retirer: m.and }), { mode: 'no-cors', signal: AbortSignal.timeout(3000) }); }
+    catch (e) { console.warn('[PS5 Nav] désinstaller', e); return false; }
+    for (let i = 0; i < 90; i++) {
+      await new Promise(r => setTimeout(r, 700)); const j = await fetch(MEDIA_BASE + 'android.json', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+      if (j && !Object.values(j).includes(m.and) && !(j._autres || []).some(x => x.and === m.and)) { if (!m.plus) medOte(m); await medAnd(); return true; }
+    }
+    return false;
+  };
   spApp = () => { const m = medOf('spotify'); if (m) mediaLaunch(m).catch(e => console.warn('[PS5 Nav] média', e)); };
   const onTabClick = e => {
+    if (mp) { block(e); mpClick(e); return; }
+    if (mm) { block(e); const i = mm.el.contains(e.target) && e.target.closest('[data-i]'); if (i) { mm.i = +i.dataset.i; mmOk(); } else if (!mm.el.contains(e.target)) mmClose(true); return; }
     const x = e.target.closest && e.target.closest('.ps5-tabs [data-t], .ps5-med [data-m], .ps5-med .pan.on [data-z], .ps5-pgb [data-p]'); if (!x) return; block(e);
     if (x.dataset.p) { pgSet(+x.dataset.p); snd('enter'); pgGo(); return; }
     if (x.dataset.t) { setTop(0); setMed(x.dataset.t === '2'); navSound(); return; }
@@ -319,11 +364,11 @@ function ps5navInstall(win, log) {
     if (m.k === 'tv') {
       const mix = medMix(18), ban = mix.slice(0, 6), crd = mix.slice(6);
       return (ban.length ? '<div class="ln ban">' + ban.map(x => '<div class="bn" style="--bc:' + x.m.color + '"' + medGoTo('ban', x.m, x) + '><i' + medPic(x) + '></i><h2>' + hesc(x.t) + '</h2><div class="sv">' + (medLogo(x.m) || '<b>' + hesc(x.m.name) + '</b>') + '<span>' + (x.s ? 'Série' : 'Film') + '</span><b>' + (x.n || 'En streaming') + '</b></div></div>').join('') + '</div>' : '') +
-        '<div class="ln pil">' + medApps.map(a => '<div class="pl"' + medGoTo('pil', a) + '>' + (medLogo(a) || '<b>' + hesc(a.name) + '</b>') + '</div>').join('') + '</div>' +
+        '<div class="ln pil">' + medApps.filter(a => !medOff().includes(a.id)).map(a => '<div class="pl"' + medGoTo('pil', a) + '>' + (medLogo(a) || '<b>' + hesc(a.name) + '</b>') + '</div>').join('') + '</div>' +
         (crd.length ? '<h3>Populaires en ce moment</h3>' + medCards(crd) : '');
     }
     const l = medPop(m.id);
-    return '<div class="mi"><h1>' + (medLogo(m) || hesc(m.name)) + '</h1><p>' + hesc(m.sub) + '</p><em' + medGoTo('open', m) + '>Ouvrir</em>' + (l.length > 1 ? '<h3>Populaires sur ' + hesc(m.name) + '</h3>' + medCards(l.slice(0, 10), m) : '') + '</div>';
+    return '<div class="mi"><h1>' + (medLogo(m) || hesc(m.name)) + '</h1><p>' + hesc(m.sub) + '</p><em' + medGoTo('open', m) + '>Ouvrir</em>' + (mmItems(m).length ? '<em class="plus"' + medGoTo('open', m) + ' data-menu="1"><i></i></em>' : '') + (l.length > 1 ? '<h3>Populaires sur ' + hesc(m.name) + '</h3>' + medCards(l.slice(0, 10), m) : '') + '</div>';
   };
   // fond d'un service : même fondu balayé que l'accueil des jeux (bgShow), une fois l'image décodée ; les voisins sont chargés d'avance.
   let medBgUrl = null, medDir = 0; const medImgs = new Map();
@@ -346,6 +391,7 @@ function ps5navInstall(win, log) {
     const home = doc.documentElement.hasAttribute('data-ps5-top') && /^\/library\/home/.test(curPath() || '/library/home'), root = doc.querySelector('.BasicUI');
     if (!root) return;
     { const m = home && medOn && medList[medSel]; tintTo(m && m.id && !medPop(m.id).length && m.color || ''); }
+    if (mm && (!home || !medOn || medList[medSel] !== mm.m && medList[medSel].id !== mm.m.id)) mmClose();
     if (!home) { if (top) { top = 0; doc.documentElement.classList.remove('ps5nav-top'); } put(doc.documentElement, 'data-ps5-tab', ''); return; }
     if (!tabs || !tabs.isConnected) {
       tabs = doc.createElement('div'); tabs.className = 'ps5-tabs'; tabs.innerHTML = '<span data-t="1">Jeux</span><span data-t="2">Médias</span>'; root.appendChild(tabs);
@@ -386,7 +432,7 @@ function ps5navInstall(win, log) {
   const onBumper = e => {
     const b = e.detail && e.detail.button; if (b !== 5 && b !== 6) return;
     if (e.type !== 'vgp_onbuttondown') holdEnd();
-    if (pick || mp) { block(e); return; }
+    if (pick || mp || mm) { block(e); return; }
     const from = homeTile(e.target); if (!from) return;
     block(e);                                   // sinon Steam changerait d'onglet derrière le thème
     if (e.type !== 'vgp_onbuttondown') return;
@@ -418,7 +464,8 @@ function ps5navInstall(win, log) {
   };
   const onOk = e => {
     if (pick) { block(e); pickClose(true); return; }
-    if (mp) { block(e); mpOk(); return; }
+    if (mp) { block(e); if (mp.cut) cutClose(true); else mpOk(); return; }
+    if (mm) { block(e); mmOk(); return; }
     if (pg && pgRow && pgRow.contains(e.target)) { block(e); snd('enter'); pgGo(); return; }
     if ((top || medOn) && homeTile(e.target)) { block(e); if (top) { setTop(0); navSound(); } else medGo(); return; }
     if (onHome(e.target)) { block(e); if (hubIn) { if (hubCur()) snd('enter'); hubGo(hubCur()); } else if (homeSel === 2) { snd('enter'); DFL.Navigation.Navigate(TROPHY_PATH); } return; }
@@ -434,9 +481,10 @@ function ps5navInstall(win, log) {
   };
   const onCancel = e => {
     const home = /^\/library\/home/.test(curPath()) && doc.documentElement.hasAttribute('data-ps5-top');
-    sndCancel(!pick && !mp && !home);
+    sndCancel(!pick && !mp && !mm && !home);
     if (pick) { block(e); pickClose(false); return; }
-    if (mp) { block(e); mpClose(false); return; }
+    if (mp) { block(e); if (mp.cut) cutClose(false); else mpClose(false); return; }
+    if (mm) { block(e); mmClose(true); return; }
     if (!home) { pgSet(0); return; }
     // accueil : ○ remonte d'un cran, puis ramène sur l'icône Accueil. Jamais plus loin : Steam rouvrirait les pages déjà vues.
     block(e);
@@ -1014,26 +1062,83 @@ function ps5navInstall(win, log) {
   // panneau « Musique » : ambiance PS5 ou un des morceaux proposés (extraits Apple Music), écouté dès qu'il est sélectionné
   let mp = null;
   const mpDraw = () => {
-    const p = mp; if (!p) return; const l = p.items = [{ n: 'Ambiance PS5', s: 'Pas de musique propre à ce jeu', c: 'amb' }, ...p.all.slice(p.off, p.off + 3).map(x => ({ n: x.t.split(' – ')[0], s: x.t.split(' – ').slice(1).join(' – '), c: x }))];
+    const p = mp; if (!p) return; const l = p.items = [{ n: 'Ambiance PS5', s: 'Pas de musique propre à ce jeu', c: 'amb' }, ...p.all.slice(p.off, p.off + 3).map(x => ({ n: x.t.split(' – ')[0], s: x.t.split(' – ').slice(1).join(' – ') + (x.c ? ' · passage choisi' : ''), c: x }))];
     if (p.all.length > 3) l.push({ n: 'D\'autres propositions', s: (p.off / 3 + 1) + ' / ' + Math.ceil(p.all.length / 3), more: 1 });
     p.i = Math.min(p.i, l.length - 1); const cur = p.cur === 'amb' ? 'amb' : p.cur && p.cur.u;
-    p.el.innerHTML = '<h2>Musique du jeu</h2>' + (p.wait ? '<p>Recherche…</p>' : l.map((x, i) => '<div class="mr' + (i === p.i ? ' foc' : '') + (x.c && (x.c.u || x.c) === cur ? ' cur' : '') + '"><b>' + hesc(x.n) + '</b><span>' + hesc(x.s) + '</span></div>').join('') + (p.all.length ? '' : '<p>Aucun morceau trouvé pour ce jeu</p>')) + '<footer><i>✕</i> Choisir<i>○</i> Annuler</footer>';
+    p.el.innerHTML = '<h2>Musique du jeu</h2>' + (p.wait ? '<p>Recherche…</p>' : l.map((x, i) => '<div class="mr' + (i === p.i ? ' foc' : '') + (x.c && (x.c.u || x.c) === cur ? ' cur' : '') + '" data-i="' + i + '"><b>' + hesc(x.n) + '</b><span>' + hesc(x.s) + '</span></div>').join('') + (p.all.length ? '' : '<p>Aucun morceau trouvé pour ce jeu</p>')) + '<footer><span data-f="ok"><i>✕</i>Choisir</span>' + (!p.wait && l[p.i] && l[p.i].c && l[p.i].c.u ? '<span data-f="cut"><i>□</i>Recadrer</span>' : '') + '<span data-f="non"><i>○</i>Annuler</span></footer>';
   };
-  const mpPlay = () => { const p = mp, x = p && p.items[p.i]; if (!x || x.more) return; if (p.t) win.clearTimeout(p.t); p.t = win.setTimeout(() => { if (mp !== p) return; (x.c === 'amb' ? musPlay('amb', MUS_AMB) : musPlay('p' + x.c.u, x.c.u, x.c.t)).catch(() => {}); }, 260); };
+  const mpPlay = () => { const p = mp, x = p && p.items[p.i]; if (!x || x.more) return; if (p.t) win.clearTimeout(p.t); p.t = win.setTimeout(() => { if (mp !== p) return; (x.c === 'amb' ? musPlay('amb', MUS_AMB) : musPlay('p' + (x.c.v || x.c.u) + (x.c.c || ''), x.c.v || x.c.u, x.c.t, { c: x.c.c })).catch(() => {}); }, 260); };
   const mpOpen = async id => {
     const p = mp = { id, i: 0, off: 0, all: [], items: [], cur: null, wait: true, t: null }; musLock = true;
-    p.el = doc.createElement('div'); p.el.className = 'ps5-mp'; const q = pgRow.querySelector('[data-p="2"]').getBoundingClientRect(); p.el.style.left = Math.max(40, q.left - 40) + 'px'; p.el.style.bottom = win.innerHeight - q.top + 18 + 'px';
+    p.el = doc.createElement('div'); p.el.className = 'ps5-mp'; p.el.addEventListener('pointerdown', cutDrag); const q = pgRow.querySelector('[data-p="2"]').getBoundingClientRect(); p.el.style.left = Math.max(40, q.left - 40) + 'px'; p.el.style.bottom = win.innerHeight - q.top + 18 + 'px';
     doc.querySelector('.BasicUI').appendChild(p.el); put(doc.documentElement, 'data-ps5-mp', '1'); mpDraw();
     try { p.cur = await musFind(id) || 'amb'; } catch (e) { p.cur = 'amb'; }
     try { p.all = await musList(id); } catch (e) { console.warn('[PS5 Nav] morceaux', e); }
     if (mp !== p) return;
-    let k = p.cur.u ? p.all.findIndex(x => x.u === p.cur.u) : -1; if (p.cur.u && k < 0) { p.all.unshift(p.cur); k = 0; }
+    let k = p.cur.u ? p.all.findIndex(x => x.u === p.cur.u) : -1; if (p.cur.u && k < 0) { p.all.unshift(p.cur); k = 0; } else if (k >= 0) p.all[k] = { ...p.all[k], v: p.cur.v, c: p.cur.c };
     p.wait = false; if (k >= 0) { p.off = k - k % 3; p.i = 1 + k % 3; } mpDraw();
+  };
+  // « Recadrer » : l'extrait dessiné en barres, deux poignées (début, fin). Gauche / Droite déplacent la poignée choisie et on entend aussitôt le
+  // résultat : depuis le début, ou les 4 dernières secondes et le raccord quand on règle la fin. Souris : on tire les poignées.
+  const CUT_MIN = 4, cutT = v => Math.floor(v / 60) + ':' + (v % 60 < 9.95 ? '0' : '') + (v % 60).toFixed(1).replace('.', ',');
+  const cutOpen = () => {
+    const p = mp, x = p && !p.wait && !p.cut && p.items[p.i]; if (!x || !x.c || !x.c.u) return; snd('enter'); if (p.t) win.clearTimeout(p.t);
+    const q = p.cut = { x: x.c, src: [x.c.u], n: 0, k: 'a', wait: true, iv: null, a: 0, b: 0 }; cutDraw(); cutLoad(x.c.v || x.c.u, x.c.c);
+    dzFind(x.c).then(async z => {      // deuxième extrait, seulement si c'est vraiment un autre passage
+      if (!z || mp !== p || p.cut !== q) return; const [A, B] = await Promise.all([musDec(x.c.u), musDec(z)].map(y => y.then(musLv))), n = Math.min(A.length, B.length), m = l => l.slice(0, n).reduce((a, b) => a + b, 0) / n, ma = m(A), mb = m(B);
+      let ab = 0, aa = 0, bb = 0; for (let i = 0; i < n; i++) { const u = A[i] - ma, v = B[i] - mb; ab += u * v; aa += u * u; bb += v * v; } if (ab / Math.sqrt(aa * bb + 1e-12) > .85) return;
+      if (mp !== p || p.cut !== q) return; q.src = [x.c.u, z]; q.n = x.c.v === z ? 1 : 0; cutDraw();
+    }).catch(e => console.warn('[PS5 Nav] autre extrait', e));
+    if (x.c.v) { q.src = [x.c.u, x.c.v]; q.n = 1; }
+    q.iv = win.setInterval(() => { const h = p.el.querySelector('.ph'), m = musNow; if (!h) return; const ok = m && m.L && q.key && musKey === q.key && musCtx; h.style.opacity = ok ? 1 : 0; if (ok) h.style.left = (q.a + Math.max(0, musCtx.currentTime - m.t0) % m.L) / q.d * 100 + '%'; }, 80);
+  };
+  const cutLoad = async (u, c) => {
+    const p = mp, q = p.cut; q.wait = true; q.u = u; q.ab = null; cutDraw(); let ab; try { ab = await musDec(u); } catch (e) { console.warn('[PS5 Nav] extrait', e); if (p.cut === q) cutClose(); return; }
+    if (mp !== p || p.cut !== q || q.u !== u) return; q.ab = ab; q.d = ab.duration; const e = c || musLoop(ab).src, l = musLv(ab), N = 96, m = Math.max(...l, .001);
+    q.a = Math.round(e[0] * 2) / 2; q.b = Math.min(q.d, Math.round(e[1] * 2) / 2); q.lv = Array.from({ length: N }, (_, i) => Math.max(.06, Math.max(...l.slice(Math.floor(i * l.length / N), Math.max(Math.floor(i * l.length / N) + 1, Math.floor((i + 1) * l.length / N)))) / m)); q.wait = false; cutDraw(); cutPlay();
+  };
+  const cutRows = q => [...(q.src.length > 1 ? [['x', 'Extrait', (q.n + 1) + ' / ' + q.src.length]] : []), ['a', 'Début', cutT(q.a)], ['b', 'Fin', cutT(q.b)]];
+  const cutDraw = () => {
+    const p = mp, q = p && p.cut; if (!q) return;
+    p.el.innerHTML = '<h2>Choisir le passage</h2><div class="ct">' + hesc(q.x.t) + '</div>' + (q.wait ? '<p>Chargement…</p>' : '<div class="wf">' + q.lv.map(v => '<i style="height:' + Math.round(v * 100) + '%"></i>').join('') + '<u class="ph"></u><s data-h="a"></s><s data-h="b"></s></div><div class="cs"></div>') +
+      cutRows(q).map(r => '<div class="mr cr" data-r="' + r[0] + '"><b>' + r[1] + '</b><em><q data-d="-1"></q><span></span><q data-d="1"></q></em></div>').join('') + '<footer><span data-f="ok"><i>✕</i>Valider</span><span data-f="non"><i>○</i>Retour</span></footer>'; cutMark();
+  };
+  const cutMark = () => {
+    const p = mp, q = p && p.cut; if (!q) return;
+    for (const r of cutRows(q)) { const e = p.el.querySelector('[data-r="' + r[0] + '"]'); if (e) { e.classList.toggle('foc', q.k === r[0]); e.querySelector('span').textContent = q.wait ? '…' : r[2]; } }
+    if (q.wait) return; const n = q.lv.length; p.el.querySelectorAll('.wf > i').forEach((e, i) => e.classList.toggle('in', (i + .5) / n * q.d >= q.a && (i + .5) / n * q.d <= q.b));
+    for (const h of ['a', 'b']) { const e = p.el.querySelector('[data-h="' + h + '"]'); e.style.left = q[h] / q.d * 100 + '%'; e.classList.toggle('foc', q.k === h); }
+    p.el.querySelector('.cs').textContent = 'Passage de ' + (q.b - q.a).toFixed(1).replace('.', ',') + ' s';
+  };
+  const cutPlay = () => { const p = mp, q = p.cut; if (p.t) win.clearTimeout(p.t); p.t = win.setTimeout(() => { if (mp !== p || p.cut !== q || q.wait) return; const c = [q.a, q.b]; q.key = 'c' + q.u + c + q.k; musPlay(q.key, q.u, q.x.t, { b: musLoop(q.ab, false, c), de: q.k === 'b' ? 4 : 0 }).catch(e => console.warn('[PS5 Nav] passage', e)); }, 280); };
+  const cutSet = (h, v) => { const q = mp.cut; v = Math.round(v * 2) / 2; v = h === 'a' ? Math.max(0, Math.min(v, q.b - CUT_MIN)) : Math.min(q.d, Math.max(v, q.a + CUT_MIN)); if (v === q[h]) return false; q[h] = v; cutMark(); return true; };
+  const cutDir = b => {
+    const q = mp.cut, l = cutRows(q).map(r => r[0]); if (q.wait) return;
+    if (b === UP || b === DOWN) { const n = l.indexOf(q.k) + (b === DOWN ? 1 : -1); if (n < 0 || n >= l.length) return; q.k = l[n]; navSound(); cutMark(); return; }
+    const d = b === RIGHT ? 1 : -1; if (q.k === 'x') { const n = q.n + d; if (n < 0 || n >= q.src.length) return; q.n = n; navSound(); cutLoad(q.src[n]); return; }
+    if (cutSet(q.k, q[q.k] + d * .5)) { navSound(); cutPlay(); }
+  };
+  const cutClose = ok => {
+    const p = mp, q = p && p.cut; if (!q) return; if (q.iv) win.clearInterval(q.iv); if (p.t) win.clearTimeout(p.t);
+    if (ok) { if (q.wait) { return; } const n = { ...q.x, v: q.u === q.x.u ? '' : q.u, c: [q.a, q.b] }; p.cut = null; p.items[p.i].c = n; mpClose(true); return; }
+    p.cut = null; snd('back'); mpDraw(); mpPlay();
+  };
+  const cutDrag = e => {      // poignée la plus proche du pointeur
+    const p = mp, q = p && p.cut, w = e.target.closest && e.target.closest('.wf'); if (!q || q.wait || !w || e.button) return; e.preventDefault();
+    const at = x => { const r = w.getBoundingClientRect(); return (x.clientX - r.left) / r.width * q.d; }, h = q.k = Math.abs(at(e) - q.a) < Math.abs(at(e) - q.b) ? 'a' : 'b'; cutSet(h, at(e)); cutMark();
+    const bouge = x => { if (mp === p && p.cut === q) cutSet(h, at(x)); }, fin = () => { p.tire = Date.now(); win.removeEventListener('pointermove', bouge, true); win.removeEventListener('pointerup', fin, true); if (mp === p && p.cut === q) cutPlay(); };
+    win.addEventListener('pointermove', bouge, true); win.addEventListener('pointerup', fin, true);
+  };
+  const mpClick = e => {      // souris
+    const p = mp, f = e.target.closest('[data-f]'), i = e.target.closest('[data-i]'), r = e.target.closest('[data-r]'), d = e.target.closest('[data-d]'); if (Date.now() - (p.tire || 0) < 300) return; if (!p.el.contains(e.target)) { mpClose(false); return; }
+    if (f) { const k = f.dataset.f; if (k === 'cut') cutOpen(); else if (p.cut) cutClose(k === 'ok'); else if (k === 'ok') mpOk(); else mpClose(false); return; }
+    if (r && !p.cut.wait) { p.cut.k = r.dataset.r; cutMark(); if (d) cutDir(d.dataset.d === '1' ? RIGHT : LEFT); return; }
+    if (i) { const n = +i.dataset.i; if (n === p.i || p.items[n].more) { p.i = n; mpOk(); } else mpMove(n - p.i); }
   };
   const mpMove = d => { const p = mp; if (p.wait) return; const n = p.i + d; if (n < 0 || n >= p.items.length) return; p.i = n; navSound(); mpDraw(); mpPlay(); };
   const mpOk = () => { const p = mp, x = p.items[p.i]; if (p.wait || !x) return; if (x.more) { p.off = p.off + 3 < p.all.length ? p.off + 3 : 0; p.i = 1; snd('enter'); mpDraw(); mpPlay(); return; } mpClose(true); };
   const mpClose = save => {
-    const p = mp; if (!p) return; mp = null; if (p.t) win.clearTimeout(p.t);
+    const p = mp; if (!p) return; mp = null; if (p.t) win.clearTimeout(p.t); if (p.cut) win.clearInterval(p.cut.iv);
     snd(save ? 'enter' : 'back'); if (save) musChoose(p.id, p.items[p.i].c);
     p.el.classList.add('out'); put(doc.documentElement, 'data-ps5-mp', ''); win.setTimeout(() => p.el.remove(), 200); musLock = false; musSel = ''; musSelAt = 0;
   };
@@ -1115,8 +1220,9 @@ function ps5navInstall(win, log) {
     if (!tintF || !tintF.isConnected) { const s = doc.createElement('div'); s.innerHTML = '<svg width="0" height="0" style="position:absolute"><filter id="ps5-teinte" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"/></filter></svg>'; tintF = s.firstChild; doc.body.appendChild(tintF); }
     tintVal(); dust.style.filter = 'url(#ps5-teinte)';
   };
+  let tintBase = '';                            // couleur par défaut choisie dans CSS Loader (« Couleur des particules ») ; vide = doré
   const tintTo = hex => {
-    if (hex === tint || !dust) return; tint = hex; const gen = ++tintGen, from = tintM;
+    hex = hex || tintBase; if (hex === tint || !dust) return; tint = hex; const gen = ++tintGen, from = tintM;
     const c = hex && [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), top = c && Math.max(...c, .01);
     const n = c && c.map(v => v / top), pale = c && Math.max(0, .62 - (.21 * n[0] + .72 * n[1] + .07 * n[2])) * .6;      // violet, bleu, rouge : sombres à l'œil, donc éclaircis
     const to = c ? n.flatMap(v => { const p = v + (1 - v) * pale; return [p * 1.1, 0, (1 - p) * .85, -(1 - p) * .22]; }) : TINT_0;
@@ -1128,6 +1234,13 @@ function ps5navInstall(win, log) {
     };
     pas();
   };
+  const tintLire = () => {      // la variable peut contenir n'importe quelle écriture de couleur (le sélecteur de CSS Loader écrit en hsla) : le navigateur la traduit
+    const v = win.getComputedStyle(doc.documentElement).getPropertyValue('--ps5-particules').trim(); let h = '';
+    if (v) { const e = doc.createElement('i'); e.style.color = v; if (e.style.color) { doc.head.appendChild(e); const c = win.getComputedStyle(e).color.match(/[\d.]+/g); e.remove(); if (c) h = '#' + c.slice(0, 3).map(x => Math.round(+x).toString(16).padStart(2, '0')).join(''); } }
+    if (h !== tintBase) { tintBase = h; tabDraw(); }
+  };
+  let tintT = null; const tintMo = new win.MutationObserver(l => { if (l.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.nodeName === 'STYLE'))) { if (tintT) win.clearTimeout(tintT); tintT = win.setTimeout(tintLire, 200); } });      // CSS Loader ajoute ou retire ses feuilles : on relit
+  tintMo.observe(doc.head, { childList: true });
   const ambSet = on => { ambOn = on; put(doc.documentElement, 'data-ps5-amb', on ? '1' : ''); };
   const ambTick = () => {
     if (!amb || !amb.isConnected || !dust.isConnected) {
@@ -1187,6 +1300,7 @@ function ps5navInstall(win, log) {
   try { ambTick(); } catch (e) {}
   try { tags(); } catch (e) {}
   try { patchCarousel(); } catch (e) {}
+  try { tintLire(); } catch (e) {}
   const touch = () => { lastInput = Date.now(); if (boostOn !== true && !inGame) boostSync(); if (doc.documentElement.classList.contains('ps5-idle')) doc.documentElement.classList.remove('ps5-idle'); };
   const gearCls = '_6wYSYVl65Jg-';   // bouton « Paramètres Internet » de Steam, dessiné en roue dentée par le thème
   const onGear = e => { if (e.target.closest && e.target.closest('.FlexGrowUniversalSearch .' + gearCls)) { block(e); DFL.Navigation.Navigate('/settings'); } };
@@ -1196,7 +1310,7 @@ function ps5navInstall(win, log) {
              ['focusin', onFocusTag], ['focusout', onFocusTag]];
   L.forEach(([n, f]) => doc.addEventListener(n, f, true));
   return () => {
-    clearInterval(guard); clearInterval(medRe); if (tabs) tabs.remove(); if (medEl) medEl.remove(); doc.documentElement.classList.remove('ps5nav-top'); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); if (pick) { pick.el.remove(); pick = null; } if (pickTimer) win.clearTimeout(pickTimer); if (mp) { mp.el.remove(); mp = null; } holdEnd(); musLock = false; doc.querySelectorAll('.ps5-pgb, .ps5-pghero').forEach(x => x.remove()); doc.documentElement.classList.remove('ps5pg', 'ps5nav-tro'); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); tintGen++; if (tintF) tintF.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
+    clearInterval(guard); clearInterval(medRe); tintMo.disconnect(); if (tintT) win.clearTimeout(tintT); if (mm) { mm.el.remove(); mm = null; } if (tabs) tabs.remove(); if (medEl) medEl.remove(); doc.documentElement.classList.remove('ps5nav-top'); bgGen++; if (bgTimer) win.clearTimeout(bgTimer); if (infoTimer) win.clearTimeout(infoTimer); if (bg) bg.remove(); if (pick) { pick.el.remove(); pick = null; } if (pickTimer) win.clearTimeout(pickTimer); if (mp) { mp.el.remove(); mp = null; } holdEnd(); musLock = false; doc.querySelectorAll('.ps5-pgb, .ps5-pghero').forEach(x => x.remove()); doc.documentElement.classList.remove('ps5pg', 'ps5nav-tro'); win.clearInterval(bootIv); if (ambTimer) win.clearTimeout(ambTimer); if (appTimer) win.clearTimeout(appTimer); win.clearInterval(hubIv); if (hub) hub.remove(); if (card) card.remove(); if (fx) fx.remove(); if (amb) amb.remove(); if (dust) dust.remove(); tintGen++; if (tintF) tintF.remove(); doc.documentElement.removeAttribute('data-ps5-amb'); doc.documentElement.removeAttribute('data-ps5-dust'); mo.disconnect(); if (unpatchCarousel) try { unpatchCarousel(); } catch (e) {} L.forEach(([n, f]) => doc.removeEventListener(n, f, true)); set(0);
     try {
       for (const k of ['data-ps5-mp', 'data-ps5-mc', 'data-ps5-medz', 'data-ps5-power', 'data-ps5-pw', 'data-ps5-med', 'data-ps5-tab', 'data-ps5-app', 'data-ps5-uninst', 'data-ps5-lib', 'data-ps5-home', 'data-ps5-top', 'data-ps5-hub', 'data-ps5-hubin', 'data-ps5-settings', 'data-ps5-account', 'data-ps5-page', 'data-ps5-idx', 'data-ps5-hide', 'data-ps5-row', 'data-ps5-fx', 'data-ps5-bg', 'data-ps5-pick', 'data-ps5-wait', 'data-ps5-past', 'data-ps5-tile', 'data-ps5-cap'])
         for (const el of doc.querySelectorAll('[' + k + ']')) el.removeAttribute(k);
@@ -1422,7 +1536,7 @@ const musPick = (name, res) => {
 const MUS_PICK = 'ps5nav-musique-choix';
 const musPicks = () => { try { return JSON.parse(localStorage.getItem(MUS_PICK)) || {}; } catch (e) { return {}; } };
 const musNameOf = id => { const a = appStore.GetAppOverviewByAppID(+id); return a ? musName(a.display_name) : ''; };
-const musChoose = (id, c) => { const n = musNorm(musNameOf(id)).trim(), m = musPicks(); if (!n) return; m[n] = c === 'amb' ? 'amb' : { u: c.u, t: c.t, i: c.i, d: Date.now() }; try { localStorage.setItem(MUS_PICK, JSON.stringify(m)); } catch (e) {} };
+const musChoose = (id, c) => { const n = musNorm(musNameOf(id)).trim(), m = musPicks(); if (!n) return; m[n] = c === 'amb' ? 'amb' : { u: c.u, t: c.t, i: c.i, d: Date.now(), ...(c.v ? { v: c.v } : {}), ...(c.c ? { c: c.c } : {}) }; try { localStorage.setItem(MUS_PICK, JSON.stringify(m)); } catch (e) {} };
 const musApi = async q => { const r = await fetch('https://itunes.apple.com/' + q + '&country=FR'); if (!r.ok) throw new Error('recherche ' + r.status); return (await r.json()).results || []; };
 // morceaux proposés pour un jeu : sa bande originale d'abord, puis celle de la série ; un seul par titre, les plus probables en premier
 const musList = async id => {
@@ -1434,7 +1548,7 @@ const musList = async id => {
     if (!x.previewUrl || MUS_NOT.test(al) || !(own || (al.includes(S) && ost)) || (S.trim().split(' ').length < 2 && !ost)) continue;
     const sc = (own ? 5 : 0) + (ost ? 3 : 0) + (c.startsWith(N) ? 3 : 0) + (/\b(theme|title|menu|main|prologue|opening)\b/.test(t) ? 3 : 0) + ((x.trackCount || 1) >= 6 ? 2 : 0) - (MUS_BAD.test(al + musNorm(x.artistName)) ? 8 : 0);
     const k = t.replace(/ (feat|ft|from) .*$/, ' ').trim(); if (sc < 3) continue;
-    const o = out.get(k); if (!o || sc > o.sc) out.set(k, { sc, u: x.previewUrl, t: x.trackName + ' – ' + x.artistName, i: x.trackId });
+    const o = out.get(k); if (!o || sc > o.sc) out.set(k, { sc, u: x.previewUrl, t: x.trackName + ' – ' + x.artistName, i: x.trackId, s: Math.round((x.trackTimeMillis || 0) / 1000) });
   }
   return [...out.values()].sort((a, b) => b.sc - a.sc).slice(0, 15);
 };
@@ -1442,7 +1556,7 @@ const musFind = async id => {   // -> { u, t } ou null ; réponse gardée 30 jou
   const n = musNameOf(id); if (!n) return null;
   const own = musPicks()[musNorm(n).trim()]; if (own === 'amb') return null;
   if (own) {
-    if (Date.now() - own.d > 30 * 864e5 && own.i) try { const x = (await musApi('lookup?id=' + own.i))[0]; if (x && x.previewUrl) musChoose(id, { u: own.u = x.previewUrl, t: own.t, i: own.i }); } catch (e) {}   // l'adresse d'un extrait peut changer
+    if (Date.now() - own.d > 30 * 864e5 && own.i) try { const x = (await musApi('lookup?id=' + own.i))[0]; if (x && x.previewUrl) { own.u = x.previewUrl; musChoose(id, own); } } catch (e) {}   // l'adresse d'un extrait peut changer
     return own;
   }
   let c = {}; try { c = JSON.parse(localStorage.getItem(MUS_CACHE)) || {}; } catch (e) {}
@@ -1456,17 +1570,29 @@ const musFind = async id => {   // -> { u, t } ou null ; réponse gardée 30 jou
 };
 let musCtx = null, musOut = null, musNow = null, musKey = '', musSel = '', musSelAt = 0, musHold = 0, musTitle = '', musLock = false, musQuiet = false, musQT = null;
 const musBufs = new Map(), musRaw = new Map();   // morceaux décodés (5 max, ~10 Mo pièce) ; fichiers reçus (24 max, ~1 Mo)
+// Deezer donne souvent un autre passage du même morceau qu'Apple (30 s aussi, sans compte). Son adresse n'est valable que quelques minutes : on garde
+// « dz:numéro » et on la redemande à chaque chargement.
+const dzApi = async q => (await window.__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit.connect(2, 'PS5 Nav').fetchNoCors('https://api.deezer.com/' + q)).json();
+const dzFind = async x => {      // le même morceau chez Deezer : même titre, même artiste, même durée à 3 s près
+  const [t, ...a] = x.t.split(' – '), art = a.join(' – ').split(/\s*[&,]\s*/)[0], T = musNorm(t.replace(/\s*[([].*$/, '')), A = musNorm(art);
+  const l = (await dzApi('search?limit=10&q=' + encodeURIComponent(t.replace(/\s*[([].*$/, '') + ' ' + art))).data || [];
+  const o = l.find(d => d.preview && musNorm(d.title).startsWith(T) && (musNorm(d.artist && d.artist.name).includes(A) || A.includes(musNorm(d.artist && d.artist.name))) && (!x.s || Math.abs(d.duration - x.s) < 4));
+  return o ? 'dz:' + o.id : '';
+};
+const musUrl = async u => { if (!u.startsWith('dz:')) return u; const p = (await dzApi('track/' + u.slice(3))).preview; if (!p) throw new Error('extrait absent'); return p; };
 const musGet = u => {
-  if (!musRaw.has(u)) { const q = fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); musRaw.set(u, q); q.catch(() => musRaw.delete(u)); while (musRaw.size > 24) musRaw.delete(musRaw.keys().next().value); }
+  if (!musRaw.has(u)) { const q = musUrl(u).then(fetch).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); musRaw.set(u, q); q.catch(() => musRaw.delete(u)); while (musRaw.size > 24) musRaw.delete(musRaw.keys().next().value); }
   return musRaw.get(u).then(b => b.slice(0));
 };
 // préparation d'avance : recherche et téléchargement dès la sélection (et pour les voisins), décodage pour le jeu sélectionné
-const musWarm = (id, near) => { if (!id || musMode() !== 'on' || runningApp()) return; musFind(id).then(o => o && (near ? musGet(o.u) : musBuf(o.u))).catch(() => {}); };
+const musWarm = (id, near) => { if (!id || musMode() !== 'on' || runningApp()) return; musFind(id).then(o => o && (near ? musGet(o.v || o.u) : musBuf(o.v || o.u, o.c))).catch(() => {}); };
 let musKT = [];
 const musKick = (win, id) => { musKT.forEach(clearTimeout); musKT = []; if (!id) return; musSel = id; musSelAt = Date.now(); musKT = [setTimeout(musWarm, 120, id), setTimeout(() => { try { musSync(win); } catch (e) {} }, MUS_STAY + 10)]; };
-const musBuf = u => {
+const musDec = u => musGet(u).then(b => new OfflineAudioContext(2, 1, 48000).decodeAudioData(b));
+const musBuf = (url, cut) => {      // cut = [début, fin] en secondes dans l'extrait
+  const u = url + (cut ? '#' + cut : '');
   if (!musBufs.has(u)) {
-    musBufs.set(u, musGet(u).then(b => new OfflineAudioContext(2, 1, 48000).decodeAudioData(b)).then(ab => musLoop(ab, u === MUS_AMB)));
+    musBufs.set(u, musDec(url).then(ab => musLoop(ab, url === MUS_AMB, cut)));
     musBufs.get(u).catch(() => musBufs.delete(u));
     for (const k of musBufs.keys()) { if (musBufs.size <= 5) break; if (k !== MUS_AMB) musBufs.delete(k); }
   }
@@ -1476,19 +1602,19 @@ const MUS_AMB = '/themes_custom/PS5 Home/sons/ambiance.ogg';
 const MUS_AMB_T = [.25, 18.94];          // boucle préparée d'avance dans ambiance.ogg (0,25 s de marge de chaque côté)
 // Boucle sans trou : début et fin muets (ou en fondu) coupés, puis la fin est mêlée au début DANS le son (puissance constante) ; la
 // lecture se fait ensuite en boucle native, à l'échantillon près.
-const musLoop = (ab, amb) => {
-  const sr = ab.sampleRate, d0 = ab.getChannelData(0), K = Math.round(sr * .1), lv = [];
-  for (let i = 0; i + K <= d0.length; i += K) { let e = 0; for (let j = i; j < i + K; j += 8) e += d0[j] * d0[j]; lv.push(Math.sqrt(e / (K / 8))); }
+const musLv = ab => { const d = ab.getChannelData(0), K = Math.round(ab.sampleRate * .1), lv = []; for (let i = 0; i + K <= d.length; i += K) { let e = 0; for (let j = i; j < i + K; j += 8) e += d[j] * d[j]; lv.push(Math.sqrt(e / (K / 8))); } return lv; };      // niveau par dixième de seconde
+const musLoop = (ab, amb, cut) => {
+  const sr = ab.sampleRate, d0 = ab.getChannelData(0), K = Math.round(sr * .1), tous = musLv(ab), lv = cut ? tous.slice(Math.floor(cut[0] * 10), Math.ceil(cut[1] * 10)) : tous;
   const med = [...lv].sort((a, b) => a - b)[lv.length >> 1], rms = Math.sqrt(lv.reduce((a, v) => a + v * v, 0) / lv.length), g = Math.min(3, MUS_RMS / Math.max(.02, rms));   // même niveau pour tous les morceaux
   if (amb) return { ab, g, a: MUS_AMB_T[0], b: MUS_AMB_T[1] };
   const near = (i, d) => { for (let n = 0; n < lv.length / 4; n++, i += d) { const m = (lv[i] + lv[i + d] + lv[i + 2 * d]) / 3; if (m > med * .6) return i; } return i; };
-  const i0 = near(0, 1) * K, i1 = Math.min(d0.length, (near(lv.length - 1, -1) + 1) * K), X = Math.min(Math.round(MUS_X * sr), (i1 - i0) >> 2), L = i1 - i0 - X;
+  const i0 = cut ? Math.round(cut[0] * sr) : near(0, 1) * K, i1 = Math.min(d0.length, cut ? Math.round(cut[1] * sr) : (near(lv.length - 1, -1) + 1) * K), X = Math.min(Math.round(MUS_X * sr), (i1 - i0) >> 2), L = i1 - i0 - X;
   const o = new AudioBuffer({ length: L, numberOfChannels: ab.numberOfChannels, sampleRate: sr });
   for (let c = 0; c < ab.numberOfChannels; c++) {
     const x = ab.getChannelData(c), y = o.getChannelData(c); y.set(x.subarray(i0, i0 + L));
     for (let i = 0; i < X; i++) { const t = i / X * Math.PI / 2; y[i] = x[i0 + i] * Math.sin(t) + x[i0 + L + i] * Math.cos(t); }
   }
-  return { ab: o, g, a: 0, b: L / sr };
+  return { ab: o, g, a: 0, b: L / sr, src: [i0 / sr, i1 / sr] };
 };
 // veille de l'accueil : la musique baisse doucement (~10 s) puis s'arrête ; au premier appui elle reprend où elle en était
 const musHush = q => {
@@ -1503,16 +1629,16 @@ const musStop = (sec, forget) => {   // fondu puis arrêt
   g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + sec);
   setTimeout(() => { try { m.s.stop(); } catch (e) {} try { m.g.disconnect(); } catch (e) {} if (!musNow && musCtx) musCtx.suspend().catch(() => {}); }, sec * 1000 + 80);
 };
-const musPlay = async (key, url, title) => {
+const musPlay = async (key, url, title, o) => {      // o : c = passage, b = son déjà préparé, de = secondes de recul avant la fin de la boucle
   if (musKey === key) return; const was = musKey; musKey = key;
-  let b; try { b = await musBuf(url); } catch (e) { if (musKey === key) musKey = was; throw e; }
+  let b; try { b = o && o.b || await musBuf(url, o && o.c); } catch (e) { if (musKey === key) musKey = was; throw e; }
   if (musKey !== key) return;
   if (!musCtx) { musCtx = new AudioContext(); musOut = musCtx.createGain(); musOut.gain.value = musQuiet ? 0 : MUS_VOL; musOut.connect(musCtx.destination); }
-  musStop(.9); musKey = key; musTitle = title || '';
+  musStop(o && o.b ? .25 : .9); musKey = key; musTitle = title || '';
   await musCtx.resume(); if (musKey !== key) return;
   const m = musNow = { g: musCtx.createGain(), s: musCtx.createBufferSource() }, at = musCtx.currentTime; m.g.connect(musOut);
-  m.g.gain.setValueAtTime(0, at); m.g.gain.linearRampToValueAtTime(b.g, at + (key === 'amb' ? 1.6 : .6));
-  m.s.buffer = b.ab; m.s.loop = true; m.s.loopStart = b.a; m.s.loopEnd = b.b; m.s.connect(m.g); m.s.start(at, b.a);
+  m.g.gain.setValueAtTime(0, at); m.g.gain.linearRampToValueAtTime(b.g, at + (key === 'amb' ? 1.6 : o && o.b ? .2 : .6));
+  m.s.buffer = b.ab; m.s.loop = true; m.s.loopStart = b.a; m.s.loopEnd = b.b; m.s.connect(m.g); const off = o && o.de ? Math.max(0, b.b - b.a - o.de) : 0; m.s.start(at, b.a + off); m.t0 = at - off; m.L = b.b - b.a;
 };
 const musSync = win => {
   const D = win.document, mode = musMode(), e = D.documentElement;
@@ -1528,7 +1654,7 @@ const musSync = win => {
   const amb = () => musPlay('amb', MUS_AMB).catch(x => console.warn('[PS5 Nav] ambiance', x));
   if (!sel || mode !== 'on') { amb(); return; }
   if (musBusy) return; musBusy = true;
-  musFind(sel).then(o => { if (musSel !== sel) return; return o ? musPlay('g' + sel, o.u, o.t).catch(amb) : amb(); }).catch(amb).finally(() => { musBusy = false; });
+  musFind(sel).then(o => { if (musSel !== sel) return; return o ? musPlay('g' + sel, o.v || o.u, o.t, { c: o.c }).catch(amb) : amb(); }).catch(amb).finally(() => { musBusy = false; });
 };
 // Lancement d'un jeu, comme sur la console : son illustration plein écran et son logo, à la place du logo Steam sur fond noir.
 // Affiché dès l'appui, retiré quand le jeu a pris l'écran et qu'on revient à l'interface. Style : launch.css.
@@ -1699,7 +1825,8 @@ const mediaLaunch = async (m, url) => {
   if (Date.now() - mediaT < 4000 && launchFin < mediaT) return; mediaT = Date.now();      // double appui : deux lancements à la suite s'annulent
   const t0 = Date.now(), dj = appStore.GetAppOverviewByAppID(mediaIds()[m.id]); if (dj) launchShow(dj.m_gameid || dj.gameid);      // l'écran de lancement couvre avant que Steam ne change de page
   const pre = await mediaPre(m, url), id = await mediaApp(m, pre ? '' : url), a = appStore.GetAppOverviewByAppID(id);
-  if (!m.row) { const ids = mediaIds(), u = ids.used || []; if (!u.includes(m.id)) { ids.used = [...u, m.id]; localStorage.setItem(MEDIA_KEY, JSON.stringify(ids)); } }   // rejoint la rangée, comme sur la console
+  if (!m.row) { const ids = mediaIds(), u = ids.used || []; if (!u.includes(m.id)) { ids.used = [...u, m.id]; localStorage.setItem(MEDIA_KEY, JSON.stringify(ids)); } }
+  if ((mediaIds().off || []).includes(m.id)) { const ids = mediaIds(); ids.off = ids.off.filter(i => i !== m.id); localStorage.setItem(MEDIA_KEY, JSON.stringify(ids)); }      // rouverte depuis « Toutes les applications » : elle revient dans la rangée   // rejoint la rangée, comme sur la console
   await new Promise(r => setTimeout(r, Math.max(mediaNeuf ? 250 : 0, 120 - (Date.now() - t0))));      // options de lancement changées : Steam met un instant à les prendre
   runGame(String(a.m_gameid || a.gameid), '', -1, 100);
 };
@@ -1736,7 +1863,8 @@ const mediaTv = async (apps, done) => {
 // ---- Spotify en fond : l'appli Spotify de Médias (service bc250-android, musique.py) continue sur l'accueil et dans les jeux. Menu Musique du centre de contrôle relevé
 // sur des captures de la console : lecteur (pochette, avance, boutons), listes dessous, □ pause, L1 / R1 titres. Sans le service : rien ne change.
 const SP_NOTE = 'ps5nav-spotify-titres', SP_LOGO = '<svg class="ps5sp-g" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 9.300c3.500-1 7.300-.700 10.300 1M7.500 12.400c2.900-.800 6-.500 8.500.900M8 15.200c2.300-.600 4.700-.400 6.700.700" fill="none" stroke="#14181f" stroke-width="1.500" stroke-linecap="round"/></svg>';
-let sp = null, spPr = null, spGen = 0, spKey = null, spSon = 0;
+let sp = null, spAbs = false, spPr = null,      // spAbs : l'appli Spotify n'est pas installée
+  spGen = 0, spKey = null, spSon = 0;
 const spOn = () => !!(sp && sp.actif && /^(playing|buffering)$/.test(sp.statut));
 const spQuiet = () => { if (spOn()) spSon = Date.now(); return Date.now() - spSon < 20000; };      // l'ambiance de l'accueil se tait, et ne revient pas entre deux titres
 const spAsk = async (p, o) => { spPr = spPr || await (await fetch(MEDIA_BASE + 'spotify.json', { cache: 'no-store' })).json(); return (await fetch('http://127.0.0.1:' + spPr.port + '/' + spPr.jeton + '/' + p, { cache: 'no-store', signal: AbortSignal.timeout(o || 8000) })).json(); };
@@ -1747,6 +1875,7 @@ const spNote = () => { try { return localStorage.getItem(SP_NOTE) !== '0'; } cat
 const spToast = t => { try { const im = t.ims || t.img, N = window.NotificationStore, vus = N.m_nUnviewedNotifications; setTimeout(() => { if (N.m_nUnviewedNotifications > vus) N.m_nUnviewedNotifications--; }, 60);      // un titre n'est pas une notification à lire : pas de point bleu
   DeckyPluginLoader.toaster.toast({ title: t.nom, body: t.art || t.alb, logo: im && window.SP_REACT ? SP_REACT.createElement('img', { src: im, className: 'ps5-cov', style: { display: 'block', width: '46px', height: '46px', borderRadius: '5px', objectFit: 'cover' } }) : undefined, duration: 4500, playSound: false, showNewIndicator: false, expiration: 5500 }); } catch (e) { console.warn('[PS5 Nav] titre', e); } };
 const spNews = e => {
+  if (spAbs) { sp = null; return; }
   const neuf = !sp; sp = e; const k = e.titre && e.actif ? e.titre.uri || e.titre.nom : '';
   if (e.titre && e.titre.img && e.titre.uri !== (spNews.i || '')) { spNews.i = e.titre.uri; new Image().src = e.titre.img; }
   if (spOn() && k && k !== spKey) { if (!neuf && spNote() && !(cc && cc.open)) spToast(e.titre); spKey = k; } else if (neuf) spKey = k;

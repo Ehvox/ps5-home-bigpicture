@@ -6,6 +6,7 @@
 #    la quitte deux fois de suite en moins de 15 s (appli bloquée : la troisième ouverture repart à neuf), ou si la mémoire manque ;
 #  - un jeu démarre : Android est arrêté et sa mémoire rendue ; il revient tout seul quelques secondes après la fin du jeu ;
 #  - Spotify (musique.py) : l'appli quittée continue de jouer, sur l'accueil et dans les jeux. Seule exception, GTA VI (Kyty) : Android est toujours arrêté.
+#  - menu « … » de Médias, « Désinstaller » : même adresse, ?retirer=paquet ; Android retire l'appli, applis.py met la liste à jour ;
 #  - PS5 Nav prévient dès l'appui (http sur 127.0.0.1, port et jeton dans medias/prise.json) : l'appli s'ouvre cachée pendant que Steam lance le raccourci.
 # Demandes (une ligne JSON) : {"paquet":…, "url":…, "app":numéro Steam}   {"cmd":"etat"|"arret"|"tenir"}   (tenir : reste dégelé tant que la connexion dure)
 import ctypes as C, json, os, secrets, select, signal, socket, subprocess, sys, time, types, urllib.parse
@@ -20,6 +21,7 @@ D = os.path.dirname(os.path.abspath(__file__)); RUN = os.environ.get('XDG_RUNTIM
 ACCUEILS = ('org.lineageos.tv.launcher', 'com.google.android.tungsten.setupwraith')      # 2e : assistant Google inachevé, il sert alors d'accueil
 JOURNAL = os.path.expanduser('~/.local/share/Steam/logs/gameprocess_log.txt'); MAGASIN = 'com.android.vending'
 BACK, WAKEUP, PAUSE = 158, 143, 201
+SYSTEME = ('com.android.vending', 'com.android.tv.settings', 'com.android.documentsui', 'com.google.android.tv.remote.service')      # jamais désinstallées
 now = time.monotonic; dit = lambda *a: print(*a, flush=True)
 sys.stdout.reconfigure(line_buffering=True)
 
@@ -99,7 +101,7 @@ class Android:      # une session : cage + waydroid, fenêtre cachée
 class Service:
     rythme = 0
     def __init__(self):
-        self.a = None; self.appli = None; self.tenus = []; self.repos = self.magasin = self.echecs = 0; self.jeu = jeu(); self.tj = now() - (0 if self.jeu else 60); self.m = Musique(); self.tic = now(); self.f8 = 0; self.jeu == 2 and self.m.bouge(phase='jeu')
+        self.a = None; self.appli = None; self.tenus = []; self.retire = None; self.repos = self.magasin = self.echecs = 0; self.jeu = jeu(); self.tj = now() - (0 if self.jeu else 60); self.m = Musique(); self.tic = now(); self.f8 = 0; self.jeu == 2 and self.m.bouge(phase='jeu')
         self.e = Ecran(); X.XSetIOErrorHandler(IOE); self.f8k = X.XKeysymToKeycode(self.e.d, X.XStringToKeysym(b'F8')) & 255
         if os.path.exists(PRISE): os.unlink(PRISE)
         self.s = socket.socket(socket.AF_UNIX); self.s.bind(PRISE); os.chmod(PRISE, 0o600); self.s.listen(4); self.s.setblocking(False)
@@ -177,9 +179,15 @@ class Service:
             s, _ = self.h.accept(); s.settimeout(.5); u = urllib.parse.urlsplit(s.recv(8192).split(b' ')[1].decode())
             if u.path == '/' + self.jeton and not self.jeu:
                 q = dict(urllib.parse.parse_qsl(u.query)); s.sendall(b'HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n')
-                if q.get('paquet') and not (self.appli and self.appli.n == q['paquet'] and not q.get('url')): self.ouvre(None, q)
+                if q.get('retirer'): self.retirer(q['retirer'])
+                elif q.get('paquet') and not (self.appli and self.appli.n == q['paquet'] and not q.get('url')): self.ouvre(None, q)
             s.close()
         except (OSError, IndexError, ValueError): pass
+    def retirer(self, n):      # désinstaller : seulement une appli de la liste, ni système ni ouverte
+        try: ok = n in json.load(open(D + '/installees.json')) and n not in SYSTEME
+        except (OSError, ValueError): ok = False
+        if not ok or self.appli and self.appli.n == n: return dit('désinstaller', repr(n[:80]), ': refusé')
+        self.retire = n; self.depart = 0
     def parti(self, s):      # l'autre bout a-t-il raccroché ?
         try: return s.recv(64) == b''
         except BlockingIOError: return False
@@ -221,7 +229,7 @@ class Service:
         if a and not a.vit():
             dit('la session Android est tombée'); self.coupe(); self.echecs += 1; self.depart = now() + min(600, 10 * self.echecs ** 2); return
         if not a:
-            if o or self.m.veut and self.jeu < 2 and libre() > 2500 or (t > self.depart and not self.jeu and t - self.tj > 20 and libre() > 4000): dit(time.strftime('%H:%M:%S'), 'démarrage'); self.a = Android(self.e)
+            if o or self.retire and not self.jeu or self.m.veut and self.jeu < 2 and libre() > 2500 or (t > self.depart and not self.jeu and t - self.tj > 20 and libre() > 4000): dit(time.strftime('%H:%M:%S'), 'démarrage'); self.a = Android(self.e)
             return
         if not a.pret:
             signal.alarm(20); a.amorce(); signal.alarm(0)
@@ -233,6 +241,10 @@ class Service:
         signal.alarm(20)      # un appel à Android qui ne revient pas : le service est relancé par systemd
         self.rythme = self.m.tour(self)
         if self.rythme: self.repos = max(self.repos, t + 5); a.quand = t      # la musique joue : Android reste éveillé
+        if self.retire and not o:
+            n, self.retire = self.retire, None; a.degele(); x = a.p.removeApp(n); dit(time.strftime('%H:%M:%S'), 'désinstaller', n, ':', 'fait' if x == 0 else x)
+            if a.laissee == n: a.laissee = None
+            self.magasin = t - 11; self.repos = t + 20      # la liste est relue dans 1 s puis toutes les 12 s
         if o: self.suit() if o.demande else self.demande()
         elif not self.tenus:
             if a.gele:
