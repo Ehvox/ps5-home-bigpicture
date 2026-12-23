@@ -5,7 +5,7 @@ Empilement, du fond vers l'avant, sous toutes les pages (z-index négatifs dans 
 Les particules restent affichées en permanence : les réafficher coûtait ~0,4 s de gel (mesuré le 22/12). Seules les opacités changent.
 Calques créés par PS5 Nav, qui pose html[data-ps5-amb] et html[data-ps5-dust]. Tout est dessiné en CSS (aucune image de Sony).
 Usage : python3 -I ps5-ambient.py [graine]   puis ps5-theme-build.py"""
-import os, random, sys
+import os, random, re, sys
 rnd = random.Random(int(sys.argv[1]) if len(sys.argv) > 1 else 11)
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src")
 TINTS = ["255,226,178", "245,190,120", "228,150,92", "255,240,214", "206,140,104"]
@@ -23,22 +23,31 @@ def dots(size, n, r0, r1, a0, a1):
         (x, y), r, a, c = pos(size), rnd.uniform(r0, r1), rnd.uniform(a0, a1), rnd.choice(TINTS)
         yield f"radial-gradient(circle {r:.1f}px at {x:.0f}px {y:.0f}px, rgba({c},{a:.2f}) 0, rgba({c},{a*.85:.2f}) {r*.62:.1f}px, rgba({c},0) {r:.1f}px)"
 
+# lumière : couleurs d'origine, et leur version teintée (vivacité de chaque couleur, multipliée par --s)
+FOND = """
+    radial-gradient(60% 34% at 24% 92%, rgba(78,86,100,.50) 0%, rgba(60,66,80,.22) 50%, rgba(0,0,0,0) 100%),
+    linear-gradient(100deg, #1a181c 0%, #1b191e 42%, #100f18 72%, #0b0a13 100%)"""
+FAISCEAU = """
+    radial-gradient(22% 30% at 15% -4%, rgba(214,176,168,.60) 0%, rgba(160,126,122,.25) 50%, rgba(0,0,0,0) 100%),
+    conic-gradient(from 0deg at 15% -22%, rgba(0,0,0,0) 116deg, rgba(132,106,104,.42) 142deg, rgba(150,120,117,.46) 164deg, rgba(120,98,98,.22) 180deg, rgba(0,0,0,0) 193deg)"""
+VIF = {"78,86,100": .04, "60,66,80": .035, "214,176,168": .105, "160,126,122": .09, "132,106,104": .075, "150,120,117": .085, "120,98,98": .065, "#1a181c": .018, "#1b191e": .02, "#100f18": .02, "#0b0a13": .02}
+def teinte(t):
+    def f(m):
+        c, a = (m[1], m[2]) if m[1] else (m[3], "")
+        return m[0] if c == "0,0,0" else f"oklch(from {c if c[0] == '#' else 'rgb(' + c.replace(',', ' ') + ')'} l calc({VIF[c]} * var(--s)) var(--h){' / ' + a if a else ''})"
+    t = re.sub(r"gradient\(([^,]*),", r"gradient(\1 in srgb,", t)      # sans « in srgb », des couleurs oklch changeraient aussi la forme des dégradés
+    return re.sub(r"rgba\((\d+,\d+,\d+),([\d.]+)\)|(#[0-9a-f]{6})", f, t)
+
 bg = """/* GÉNÉRÉ par ps5-ambient.py : ne pas modifier à la main. */
 .BasicUI.GamepadMode { isolation: isolate; }
-.ps5-amb {
-  position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none; contain: strict;
-  background:
-    radial-gradient(60% 34% at 24% 92%, rgba(78,86,100,.50) 0%, rgba(60,66,80,.22) 50%, rgba(0,0,0,0) 100%),
-    linear-gradient(100deg, #1a181c 0%, #1b191e 42%, #100f18 72%, #0b0a13 100%);
-}
+.ps5-amb { position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none; contain: strict; background: #100f18; }
+/* un calque par teinte (PS5 Nav), pour passer de l'une à l'autre en fondu */
+.ps5-amb > i { position: absolute; inset: 0; background: @FOND@; }
 /* faisceau venant du haut à gauche */
-.ps5-amb::before {
-  content: ""; position: absolute; inset: 0;
-  background:
-    radial-gradient(22% 30% at 15% -4%, rgba(214,176,168,.60) 0%, rgba(160,126,122,.25) 50%, rgba(0,0,0,0) 100%),
-    conic-gradient(from 0deg at 15% -22%, rgba(0,0,0,0) 116deg, rgba(132,106,104,.42) 142deg, rgba(150,120,117,.46) 164deg, rgba(120,98,98,.22) 180deg, rgba(0,0,0,0) 193deg);
-  -webkit-mask-image: radial-gradient(95% 120% at 15% -5%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 100%);
-}
+.ps5-amb > i::before { content: ""; position: absolute; inset: 0; background: @FAISCEAU@; -webkit-mask-image: radial-gradient(95% 120% at 15% -5%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 100%); }
+/* autre couleur de particules : même clarté partout, seule la teinte change (--h : teinte, --s : 0 = gris … 1) */
+.ps5-amb > i.t { background: @FOND_T@; }
+.ps5-amb > i.t::before { background: @FAISCEAU_T@; }
 html.ps5-ingame .ps5-amb { display: none !important; }
 
 /* pages : leur fond devient transparent quand l'ambiance est affichée */
@@ -64,6 +73,7 @@ html:is([data-ps5-amb], [data-ps5-home]) .{{BasicHome}} .{{BasicGameCarousel}}::
 /* vidéo de démarrage : calque de PS5 Nav, fondu vers l'accueil */
 .ps5-bootfade { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483000; pointer-events: none; background: #000; }
 """
+for k, v in {"@FOND@": FOND, "@FAISCEAU@": FAISCEAU, "@FOND_T@": teinte(FOND), "@FAISCEAU_T@": teinte(FAISCEAU)}.items(): bg = bg.replace(k, v)
 open(os.path.join(SRC, "ambient.css"), "w").write(bg)
 css = ["/* GÉNÉRÉ par ps5-ambient.py : particules dorées (option CSS Loader « Particules »). */", """.ps5-dust { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; opacity: 0; transition: opacity .4s; }
 html[data-ps5-dust] .ps5-dust { opacity: 1; }

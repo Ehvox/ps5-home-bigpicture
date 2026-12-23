@@ -1,19 +1,21 @@
 /* GÉNÉRÉ par ps5-ambient.py : ne pas modifier à la main. */
 .BasicUI.GamepadMode { isolation: isolate; }
-.ps5-amb {
-  position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none; contain: strict;
-  background:
+.ps5-amb { position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none; contain: strict; background: #100f18; }
+/* un calque par teinte (PS5 Nav), pour passer de l'une à l'autre en fondu */
+.ps5-amb > i { position: absolute; inset: 0; background: 
     radial-gradient(60% 34% at 24% 92%, rgba(78,86,100,.50) 0%, rgba(60,66,80,.22) 50%, rgba(0,0,0,0) 100%),
-    linear-gradient(100deg, #1a181c 0%, #1b191e 42%, #100f18 72%, #0b0a13 100%);
-}
+    linear-gradient(100deg, #1a181c 0%, #1b191e 42%, #100f18 72%, #0b0a13 100%); }
 /* faisceau venant du haut à gauche */
-.ps5-amb::before {
-  content: ""; position: absolute; inset: 0;
-  background:
+.ps5-amb > i::before { content: ""; position: absolute; inset: 0; background: 
     radial-gradient(22% 30% at 15% -4%, rgba(214,176,168,.60) 0%, rgba(160,126,122,.25) 50%, rgba(0,0,0,0) 100%),
-    conic-gradient(from 0deg at 15% -22%, rgba(0,0,0,0) 116deg, rgba(132,106,104,.42) 142deg, rgba(150,120,117,.46) 164deg, rgba(120,98,98,.22) 180deg, rgba(0,0,0,0) 193deg);
-  -webkit-mask-image: radial-gradient(95% 120% at 15% -5%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 100%);
-}
+    conic-gradient(from 0deg at 15% -22%, rgba(0,0,0,0) 116deg, rgba(132,106,104,.42) 142deg, rgba(150,120,117,.46) 164deg, rgba(120,98,98,.22) 180deg, rgba(0,0,0,0) 193deg); -webkit-mask-image: radial-gradient(95% 120% at 15% -5%, #000 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,0) 100%); }
+/* autre couleur de particules : même clarté partout, seule la teinte change (--h : teinte, --s : 0 = gris … 1) */
+.ps5-amb > i.t { background: 
+    radial-gradient(60% 34% at 24% 92% in srgb, oklch(from rgb(78 86 100) l calc(0.04 * var(--s)) var(--h) / .50) 0%, oklch(from rgb(60 66 80) l calc(0.035 * var(--s)) var(--h) / .22) 50%, rgba(0,0,0,0) 100%),
+    linear-gradient(100deg in srgb, oklch(from #1a181c l calc(0.018 * var(--s)) var(--h)) 0%, oklch(from #1b191e l calc(0.02 * var(--s)) var(--h)) 42%, oklch(from #100f18 l calc(0.02 * var(--s)) var(--h)) 72%, oklch(from #0b0a13 l calc(0.02 * var(--s)) var(--h)) 100%); }
+.ps5-amb > i.t::before { background: 
+    radial-gradient(22% 30% at 15% -4% in srgb, oklch(from rgb(214 176 168) l calc(0.105 * var(--s)) var(--h) / .60) 0%, oklch(from rgb(160 126 122) l calc(0.09 * var(--s)) var(--h) / .25) 50%, rgba(0,0,0,0) 100%),
+    conic-gradient(from 0deg at 15% -22% in srgb, rgba(0,0,0,0) 116deg, oklch(from rgb(132 106 104) l calc(0.075 * var(--s)) var(--h) / .42) 142deg, oklch(from rgb(150 120 117) l calc(0.085 * var(--s)) var(--h) / .46) 164deg, oklch(from rgb(120 98 98) l calc(0.065 * var(--s)) var(--h) / .22) 180deg, rgba(0,0,0,0) 193deg); }
 html.ps5-ingame .ps5-amb { display: none !important; }
 
 /* pages : leur fond devient transparent quand l'ambiance est affichée */

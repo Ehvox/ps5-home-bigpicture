@@ -15,8 +15,9 @@ qui donnent au mode Big Picture / Mode Jeu de SteamOS l'allure de l'accueil PS5 
   Option CSS Loader « Particules » : Fluides (60 im/s, défaut) / Éco (6 im/s) / Désactivées. Communes à l'accueil, aux jeux et aux autres pages. Masquées pendant une partie
   et après 5 min sans manette (avec le plugin). Coût mesuré : ~170 % d'un cœur pour l'interface Steam en Fluides
   (~35 % en Éco, ~3 % figé) ; à régénérer avec `ps5-ambient.py [graine]` (densité, tailles, vitesses en tête du script).
-  Option « Couleur des particules » : dorées (défaut), sept autres couleurs, ou la vôtre avec « Personnalisée » (plugin).
-  Dans Médias, sur une appli sans affiche, elles prennent la couleur de l'appli, ou celle de son icône si le thème ne la connaît pas (plugin).
+  Option « Couleur des particules » : dorées (défaut), sept autres couleurs, ou la vôtre avec « Personnalisée » ; la lumière du fond prend
+  la même teinte, à clarté égale (plugin).
+  Dans Médias, sur une appli sans affiche, elles prennent, avec le fond, la couleur de l'appli, ou celle de son icône si le thème ne la connaît pas (plugin).
 - **Tuile « Accueil »** : sélectionnée au démarrage, aucun jeu mis en avant ; fond sombre à particules dorées quand
   aucun jeu n'est sélectionné (`src/ambient.css`, généré par `ps5-ambient.py`).
 - **Accueil, façon hub de bienvenue** (plugin) : sous la rangée, des cartes. Sur Accueil : reprendre le dernier jeu,
@@ -154,7 +155,9 @@ bash android/install-androidtv.sh          # ~1,2 Go à télécharger, 9 Go libr
 Ensuite, Médias > Play Store : se connecter et installer les applis. Leur tuile passe toute seule du site à l'appli ; une appli que le thème ne
 connaît pas reçoit une tuile avec son icône.
 - **« … »** à côté de « Ouvrir » (ou bouton Options) : désinstaller l'appli, avec confirmation ; elle reste dans « Toutes les applications » en version
-  site. Jamais les applis système ni celle qui est ouverte. Pour un service ouvert par son site : le retirer de la rangée. (Essayé avec une fausse appli.)
+  site. Jamais les applis système ni celle qui est ouverte. Pour un service ouvert par son site : le retirer de la rangée. Le
+  numéro d'appel (`retire`, `android/android.py`) vaut pour Android 16 ; avec une autre version, c'est la fonction de Waydroid qui sert, et elle refuse
+  les applis venues du Play Store.
 - **Ouverture en ~1 s** : le service utilisateur `bc250-android` (`android/android.py`) démarre Android une fois, le cache et le fige dès qu'aucune appli n'est
   ouverte (~1,6 Go de mémoire, aucun processeur). Il s'arrête et rend sa mémoire dès qu'un jeu démarre, puis revient ~20 s après la fin. Mesuré sur
   BC-250, de l'appui à l'affichage : 0,6 à 1,9 s selon l'appli, 2,5 s pour YouTube ; ~15 s si Android était arrêté.

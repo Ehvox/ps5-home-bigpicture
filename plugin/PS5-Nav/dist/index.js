@@ -65,7 +65,7 @@ const steamPct = async appid => {
     localStorage.setItem(key, JSON.stringify({ t: Date.now(), p })); return p;
   } catch (e) { return old ? old.p : {}; }
 };
-const steamGames = new Map();
+const steamGames = new Map(), steamVu = new Map(); let troVu = null;      // steamVu, troVu : dernier état connu, montré tout de suite pendant que Steam répond (1 à 2 s)
 const steamGame = appid => {   // même forme que les jeux de kytyTrophies()
   const c = steamGames.get(appid); if (c && Date.now() - c.t < 60000) return c.g;
   const g = (async () => {
@@ -81,24 +81,24 @@ const steamGame = appid => {   // même forme que les jeux de kytyTrophies()
     o.got.sort((u, v) => v.t - u.t); o.prog.sort((u, v) => v.v / v.target - u.v / u.target); o.todo.sort((u, v) => (v.pct || 0) - (u.pct || 0));
     return o;
   })();
-  steamGames.set(appid, { t: Date.now(), g }); g.catch(() => steamGames.delete(appid));
+  steamGames.set(appid, { t: Date.now(), g }); g.then(x => steamVu.set(+appid, x)).catch(() => steamGames.delete(appid));
   return g;
 };
-const steamStarted = async list => (await Promise.all(list.filter(g => g.n).map(g => steamGame(g.appid).catch(() => null)))).filter(Boolean);
+const steamStarted = async list => (await Promise.all(list.filter(g => g.n).map(g => steamGame(g.appid).catch(() => steamVu.get(g.appid) || null)))).filter(Boolean);
 const gradeCount = games => { const c = { platinum: 0, gold: 0, silver: 0, bronze: 0 }; for (const g of games) for (const t of g.got) if (t.grade) c[t.grade]++; return c; };
 const capsule = appid => { try { const a = appStore.GetAppOverviewByAppID(appid); return (appStore.GetCustomVerticalCapsuleURLs(a)[0] || appStore.GetCachedVerticalCapsuleURL(a)[0] || appStore.GetVerticalCapsuleURLForApp(a)); } catch (e) { return ''; } };
 const trophyDate = t => t ? t.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'date inconnue';
 function TrophyPage() {
   const R = window.SP_REACT, h = R.createElement, F = DFL.Focusable;
-  const [d, setD] = R.useState(null);
   let path = ''; try { path = SteamUIStore.WindowStore.GamepadUIMainWindowInstance.m_history.location.pathname; } catch (e) {}
   const [one] = R.useState((path.match(/\/(?:kyty|steam)\/(\w+)/) || [])[1] || ''), steamOne = one && /\/steam\//.test(path);
+  const [d, setD] = R.useState(() => { const g = steamOne && steamVu.get(+one); return steamOne ? (g ? { k: [g], s: [] } : null) : troVu; });
   R.useEffect(() => {
     let on = true;
     const load = async () => {
-      if (steamOne) { const g = await steamGame(+one).catch(() => null); if (on) setD({ k: g ? [g] : [], s: [] }); return; }
+      if (steamOne) { const g = await steamGame(+one).catch(() => steamVu.get(+one)); if (on) setD({ k: g ? [g] : [], s: [] }); return; }
       const k = await kytyTrophies(), s = steamTrophies(); if (!on) return; setD(o => ({ k, s, g: o && o.g }));
-      if (!one) { const g = await steamStarted(s); if (on) setD({ k, s, g }); }
+      if (!one) { const g = await steamStarted(s); if (s.length) troVu = { k, s, g }; if (on) setD({ k, s, g }); }
     };
     load(); const t = steamOne ? 0 : setTimeout(load, 2500);       // 2e passage : réponses de Steam aux mises à jour demandées
     return () => { on = false; clearTimeout(t); };
@@ -641,7 +641,9 @@ function ps5navInstall(win, log) {
   // html[data-ps5-hub] = panneau affiché ; il reste visible quand la sélection monte dans la barre du haut.
   // Capteurs, disques et batterie : page de supervision locale (127.0.0.1:8250), lue toutes les 2 s seulement quand l'accueil est affiché.
   const HUB_API = 'http://127.0.0.1:8250/api';
-  let hub = null, hubOn = '', hubSlow = 0, hubTro = 0, hubBusy = false;
+  let hub = null, hubOn = '', hubSlow = 0, hubTro = 0, hubRate = 0; const hubBusy = {};      // une occupation par panneau : l'un n'attend jamais l'autre
+  // dernier contenu de chaque carte : un panneau recréé le montre aussitôt. Les trois de Succès (1 à 2 s de réponse chez Steam) sont aussi gardées d'un démarrage à l'autre.
+  const HUB_KEY = 'ps5nav-cartes', HUB_LENT = ['tro', 'recent', 'next']; let hubVu = {}; try { hubVu = JSON.parse(localStorage.getItem(HUB_KEY)) || {}; } catch (e) {}
   const hesc = v => String(v == null ? '–' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const HI = {   // icônes dessinées pour le thème
     play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>', disk: '<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.500 6v12c0 1.700 3.300 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.300 3 7.500 3s7.500-1.300 7.500-3"/>',
@@ -655,6 +657,7 @@ function ps5navInstall(win, log) {
   const ago = t => { const d = (Date.now() - t) / 60000; return d < 2 ? "à l'instant" : d < 60 ? 'il y a ' + Math.round(d) + ' min' : d < 1440 ? 'il y a ' + Math.round(d / 60) + ' h' : d < 2880 ? 'hier' : 'il y a ' + Math.floor(d / 1440) + ' jours'; };
   const go = b => b >= 1e12 ? (b / 1e12).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' To' : Math.round(b / 1e9) + ' Go';
   const hset = (id, html, right) => {   // n'écrit que ce qui change
+    hubVu[id] = html == null ? null : [html, right || ''];
     const c = hub && hub.querySelector('[data-c="' + id + '"]'); if (!c) return;
     const off = html == null; c.classList.toggle('off', off); if (off) return;
     const b = c.querySelector('.hb'), e = c.querySelector('header em');
@@ -668,13 +671,13 @@ function ps5navInstall(win, log) {
     hub.innerHTML = '<div class="hp hp1"><div>' + hcard('last', 'play', 'Reprendre', 'play:0') + hcard('pad', 'pad', 'Manette', 'pad') + '</div><div>' + hcard('board', 'chip', 'BC-250', 'none') + '</div><div>' + hcard('disk', 'disk', 'Stockage', 'disk') + hcard('down', 'down', 'Téléchargement', 'down') + hcard('pals', 'pals', 'Amis en ligne') + '</div></div>' +
       '<div class="hp hp2"><div>' + hcard('tro', 'cup', 'Trophées', 'tro') + '</div><div>' + hcard('recent', 'clock', 'Derniers débloqués') + '</div><div>' + hcard('next', 'cup', 'Bientôt débloqués') + '</div></div>';
     for (const c of hub.querySelectorAll('.hc')) c.classList.add('off');
-    root.appendChild(hub); hubSlow = hubTro = 0;
+    root.appendChild(hub); hubSlow = hubTro = 0; for (const [k, v] of Object.entries(hubVu)) if (v) hset(k, v[0], v[1]);
     return true;
   };
   const lastGame = () => {
     const g = carouselCls && doc.querySelector('.' + carouselCls + ' > .ReactVirtualized__Grid__innerScrollContainer > div');
     const id = g ? +(g.getAttribute('data-ps5-tile') || '').split(' ')[0] : 0, a = id && appStore.GetAppOverviewByAppID(id);
-    if (!a) return hset('last', null);
+    if (!a) { hubSlow = 0; return; }      // rangée pas encore dessinée : on garde la carte et on réessaie au passage suivant
     hub.querySelector('[data-c="last"]').dataset.go = 'play:' + id;
     let img = ''; try { img = appStore.GetCustomHeroImageURLs(a)[0] || ''; } catch (e) {}
     if (!img) try { const u = appDetailsStore.GetHeroImage(a); img = u && u.rgHeroImages ? u.rgHeroImages[0] : Array.isArray(u) ? u[0] : typeof u === 'string' ? u : ''; } catch (e) {}
@@ -768,7 +771,8 @@ function ps5navInstall(win, log) {
       for (const t of g.got) got.push({ go: 'kyty:' + g.id, n: t.name || 'Trophée n° ' + t.id, game: g.name, img: pic(t), t: +t.t || 0, gr: t.grade });
       for (const t of g.prog) if (t.target && !t.hidden) next.push({ go: 'kyty:' + g.id, n: t.name, game: t.detail || g.name, img: pic(t), v: t.v, max: t.target, gr: t.grade });
     }
-    const st = await steamStarted(s);
+    if (!s.length && hubVu.tro && !/<span>Steam<\/span><b>0</.test(hubVu.tro[0])) { hubTro = Date.now() - 55000; return; }      // Steam n'a pas encore chargé ses succès : on garde les cartes
+    const st = await steamStarted(s); if (s.length) troVu = { k, s, g: st };
     for (const g of st) {
       for (const t of g.got) got.push({ go: 'steam:' + g.appid, n: t.name, game: g.name, img: t.img, t: +t.t || 0, gr: t.grade });
       for (const t of g.prog) if (!t.hidden) next.push({ go: 'steam:' + g.appid, n: t.name, game: t.detail || g.name, img: t.img, v: t.v, max: t.target, gr: t.grade });
@@ -784,21 +788,20 @@ function ps5navInstall(win, log) {
     const row = (x, sub, bar) => '<div class="hrow" data-k="' + (bar ? 'n' : 'r') + hesc(x.go + x.n) + '" data-go="' + x.go + '"><i class="pic" style="background-image:url(&quot;' + hesc(x.img) + '&quot;)"></i><div><b>' + (x.gr ? '<u class="' + x.gr + '">' + hi('cup') + '</u>' : '') + hesc(x.n) + '</b><span>' + hesc(sub) + '</span>' + (bar || '') + '</div></div>', num = v => Math.round(v).toLocaleString('fr-FR');
     hset('recent', got.length ? got.sort((a, b) => b.t - a.t).slice(0, 6).map(x => row(x, x.game + ' · ' + (x.t ? ago(x.t) : ''))).join('') : '<p class="none">Aucun succès pour le moment</p>');
     hset('next', next.length ? next.sort((a, b) => b.v / b.max - a.v / a.max).slice(0, 6).map(x => row(x, num(x.v) + ' / ' + num(x.max) + ' · ' + x.game, hbar(100 * x.v / x.max, 'white'))).join('') : null);
+    try { localStorage.setItem(HUB_KEY, JSON.stringify(Object.fromEntries(HUB_LENT.map(i => [i, hubVu[i]])))); } catch (e) {}
   };
   const hubTick = async () => {
-    if (!hubOn || hubBusy || doc.hidden || doc.documentElement.classList.contains('ps5-ingame') || doc.documentElement.classList.contains('ps5-idle') || !hubBuild()) return;
-    hubBusy = true;
+    const q = hubOn; if (!q || doc.hidden || doc.documentElement.classList.contains('ps5-ingame') || doc.documentElement.classList.contains('ps5-idle') || !hubBuild()) return;
+    const now = Date.now();
+    if (now - hubTro > (q === '2' ? 60000 : 600000) && !hubBusy.tro) { hubTro = now; hubBusy.tro = true; hubTrophies().catch(e => console.warn('[PS5 Nav] succès', e)).then(() => { hubBusy.tro = false; }); }      // préparé dès l'Accueil : prêt quand on arrive sur Succès
+    if (q === '2' || hubBusy.home) return; hubBusy.home = true;
     try {
-      const now = Date.now();
-      if (hubOn === '2') { if (now - hubTro > 60000) { hubTro = now; await hubTrophies(); } }
-      else {
-        if (now - hubSlow > 20000) { hubSlow = now; lastGame(); pals(); }
-        downs();
-        let d = null; try { const x = await win.fetch(HUB_API, { cache: 'no-store', signal: AbortSignal.timeout(3000) }); if (x.ok) d = await x.json(); } catch (e) {}
-        board(d);
-      }
+      if (now - hubSlow > 20000) { hubSlow = now; lastGame(); pals(); }
+      downs();
+      let d = null; try { const x = await win.fetch(HUB_API, { cache: 'no-store', signal: AbortSignal.timeout(3000) }); if (x.ok) d = await x.json(); } catch (e) {}
+      if (d) { hubRate = 0; board(d); } else if (++hubRate > 4) board(null);      // une réponse en retard n'efface plus les cartes
     } catch (e) { console.warn('[PS5 Nav] hub', e); }
-    hubBusy = false;
+    hubBusy.home = false;
   };
   const hubSet = v => { if (!v) setIn(false); if (v === hubOn) return; hubOn = v; put(doc.documentElement, 'data-ps5-hub', v); if (v) hubTick(); };
   const hubIv = win.setInterval(hubTick, 2000);
@@ -1221,8 +1224,19 @@ function ps5navInstall(win, log) {
     tintVal(); dust.style.filter = 'url(#ps5-teinte)';
   };
   let tintBase = '';                            // couleur par défaut choisie dans CSS Loader (« Couleur des particules ») ; vide = doré
+  // La lumière du fond suit la même teinte (ambient.css, .ps5-amb > i.t) : un calque par couleur, dessiné une fois, le nouveau en fondu par-dessus l'ancien.
+  const teinte = hex => {      // couleur -> teinte en degrés et vivacité de 0 à 1 (Oklab)
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    const l = Math.cbrt(.4122 * r + .5363 * g + .0515 * b), m = Math.cbrt(.2119 * r + .6807 * g + .1074 * b), s = Math.cbrt(.0883 * r + .2817 * g + .6300 * b), A = 1.9780 * l - 2.4286 * m + .4506 * s, B = .0259 * l + .7828 * m - .8087 * s;
+    return [(Math.atan2(B, A) * 180 / Math.PI + 360) % 360, Math.min(1, Math.hypot(A, B) / .12)];
+  };
+  const ambPose = hex => {
+    if (!amb || amb.__c === hex) return; const vieux = [...amb.children], i = doc.createElement('i'); amb.__c = hex;
+    if (hex) { const [h, v] = teinte(hex); i.className = 't'; i.style.setProperty('--h', h.toFixed(1)); i.style.setProperty('--s', v.toFixed(2)); }
+    amb.appendChild(i); if (vieux.length) i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TINT_MS, easing: 'ease-in-out' }).onfinish = () => vieux.forEach(x => x.remove());
+  };
   const tintTo = hex => {
-    hex = hex || tintBase; if (hex === tint || !dust) return; tint = hex; const gen = ++tintGen, from = tintM;
+    hex = hex || tintBase; if (hex === tint || !dust) return; tint = hex; ambPose(hex); const gen = ++tintGen, from = tintM;
     const c = hex && [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), top = c && Math.max(...c, .01);
     const n = c && c.map(v => v / top), pale = c && Math.max(0, .62 - (.21 * n[0] + .72 * n[1] + .07 * n[2])) * .6;      // violet, bleu, rouge : sombres à l'œil, donc éclaircis
     const to = c ? n.flatMap(v => { const p = v + (1 - v) * pale; return [p * 1.1, 0, (1 - p) * .85, -(1 - p) * .22]; }) : TINT_0;
@@ -1247,7 +1261,7 @@ function ps5navInstall(win, log) {
       const root = doc.querySelector('.BasicUI'); if (!root) return;
       if (amb) amb.remove(); if (dust) dust.remove();
       amb = doc.createElement('div'); amb.className = 'ps5-amb';
-      dust = doc.createElement('div'); dust.className = 'ps5-dust'; dust.innerHTML = '<i></i><i></i><i></i>'; tintPose();
+      dust = doc.createElement('div'); dust.className = 'ps5-dust'; dust.innerHTML = '<i></i><i></i><i></i>'; tintPose(); ambPose(tint);
       root.append(amb, dust);
     }
     put(doc.documentElement, 'data-ps5-dust', (ambOn || ambWant() || (carouselCls && doc.getElementsByClassName(carouselCls).length)) ? '1' : '');

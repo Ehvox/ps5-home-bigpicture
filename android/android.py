@@ -63,11 +63,18 @@ class Android:      # une session : cage + waydroid, fenêtre cachée
             if not sm.is_present(): return
             r, _ = sm.get_service_sync(IPlatform.SERVICE_NAME)
             if not r: return
-            self.p = IPlatform.IPlatform(r)
+            self.p = IPlatform.IPlatform(r); self.sm = sm
         if self.p.getprop('sys.boot_completed', '') != '1': return
         self.clav = Clavier(RUN + '/' + open(self.nom).read().strip()); self.pret = True; dit(f'Android prêt en {now() - self.t0:.1f} s'); self.catalogue()
     def catalogue(self):      # liste des applis installées, pour l'onglet Médias
         if not self.liste or self.liste.poll() is not None: self.liste = subprocess.Popen(['python3', D + '/applis.py'], stdout=subprocess.DEVNULL)
+    def retire(self, n):      # désinstalle. Le removeApp de Waydroid échoue pour ce qui vient du Play Store (il veut d'abord s'en déclarer l'installateur) :
+        if self.p.getprop('ro.build.version.sdk', '') != '36': return self.p.removeApp(n) == 0      # on appelle donc le gestionnaire d'Android, comme son menu Paramètres
+        r, _ = self.sm.get_service_sync('package'); c = gbinder.Client(r, 'android.content.pm.IPackageManager'); q = c.new_request()
+        q.append_string16(n); q.append_int32(0xffffffff)      # deletePackageAsUser(paquet, dernière version, aucun rappel, utilisateur 0, options 0)
+        for x in (0x73622a85, 0, 0, 0, 0, 0, 0, 0, 0): q.append_int32(x)      # les 7 premiers : un objet vide
+        r, st = c.transact_sync_reply(51, q)      # numéro d'Android 16, lu dans framework.jar
+        return not st and r.init_reader().read_int32()[1] == 0
     def degele(self):
         if self.gele: conteneur('Unfreeze'); self.gele = False
     def fige(self):
@@ -242,7 +249,10 @@ class Service:
         self.rythme = self.m.tour(self)
         if self.rythme: self.repos = max(self.repos, t + 5); a.quand = t      # la musique joue : Android reste éveillé
         if self.retire and not o:
-            n, self.retire = self.retire, None; a.degele(); x = a.p.removeApp(n); dit(time.strftime('%H:%M:%S'), 'désinstaller', n, ':', 'fait' if x == 0 else x)
+            n, self.retire = self.retire, None; a.degele()
+            try: x = 'demandé' if a.retire(n) else 'refusé par Android'
+            except Exception as e: x = repr(e)
+            dit(time.strftime('%H:%M:%S'), 'désinstaller', n, ':', x)
             if a.laissee == n: a.laissee = None
             self.magasin = t - 11; self.repos = t + 20      # la liste est relue dans 1 s puis toutes les 12 s
         if o: self.suit() if o.demande else self.demande()
